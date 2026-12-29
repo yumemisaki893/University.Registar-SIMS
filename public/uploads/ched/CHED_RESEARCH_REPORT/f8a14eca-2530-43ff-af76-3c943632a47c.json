@@ -1,0 +1,15 @@
+{
+  "payload": {
+    "submissionType": "CHED_RESEARCH_REPORT",
+    "academicYear": "2026-2027",
+    "projects": 1,
+    "outputs": 1,
+    "grantTotal": 5000000,
+    "grantUtilized": 6000,
+    "ipDisclosures": 1
+  },
+  "digest": "ea30587a41905a9ccff2bff6df2a3a853c8acfdef0960c60cc7430a635eaab1c",
+  "signature": "0Q9jwLvlbt8oYo9w/1JSTmttxsYwid5idLF9NhXhwEXNas9VOoC5JprwL1126u0j2+j4Mw+6OP/XkiSxOeE7AA==",
+  "kid": "institution-1",
+  "signedAt": "2026-12-28T17:31:12.526Z"
+}

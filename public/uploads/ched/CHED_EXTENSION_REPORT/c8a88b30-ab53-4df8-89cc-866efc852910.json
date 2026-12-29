@@ -1,0 +1,13 @@
+{
+  "payload": {
+    "submissionType": "CHED_EXTENSION_REPORT",
+    "academicYear": "2026-2027",
+    "programs": 1,
+    "beneficiaries": 1,
+    "activities": 0
+  },
+  "digest": "f4a7777b70848cb569f01cbc93c936516d03bf85bfe3b52b9fdcb51ceefcb342",
+  "signature": "8VJmfSsAnhAxZVuvJe7rwg7gTIDeL5t++oor1zB7b8Rtd6ydIuJRlQ67d9HlZCQAPNfndhJjEQu4R0oFg+ViBw==",
+  "kid": "institution-1",
+  "signedAt": "2026-12-28T17:31:12.632Z"
+}

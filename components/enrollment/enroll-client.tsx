@@ -1,0 +1,272 @@
+"use client";
+
+import { useEffect, useMemo, useOptimistic, useState, useTransition } from "react";
+import { enrollStudent } from "@/lib/enrollment/actions";
+import {
+  detectDuplicateSubject,
+  detectPrerequisiteGaps,
+  detectScheduleConflict,
+  detectUnitOverload,
+  gradePassed,
+  type ScheduleSlotLike,
+} from "@/lib/enrollment/conflicts";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+
+export type EnrollableSection = {
+  sectionId: string;
+  subjectId: string;
+  code: string;
+  title: string;
+  units: number;
+  program: string;
+  yearLevel: number;
+  termOffered: string;
+  sectionCode: string;
+  instructor: string | null;
+  room: string | null;
+  schedule: ScheduleSlotLike[];
+  seatsLeft: number;
+  capacity: number;
+  prerequisites: { prereqSubjectId: string; prereqSubjectCode: string; minGrade: string | null; isCorequisite: boolean }[];
+};
+
+export type CompletedSubject = { subjectId: string; subjectCode: string; grade: string | null };
+export type ExistingEnrollment = { sectionId: string; subjectId: string; subjectCode: string; units: number; schedule: ScheduleSlotLike[] };
+
+type CartState = string[];
+
+export function EnrollClient({
+  studentId,
+  termId,
+  termLabel,
+  windowInfo,
+  sections,
+  completed,
+  existing,
+}: {
+  studentId: string;
+  termId: string;
+  termLabel: string;
+  windowInfo: { open: boolean; closesAt: string | null; maxUnits: number; minUnits: number; allowOverload: boolean; overloadMaxUnits: number | null };
+  sections: EnrollableSection[];
+  completed: CompletedSubject[];
+  existing: ExistingEnrollment[];
+}) {
+  const storageKey = `enroll-cart-${termId}`;
+  const [cart, setCart] = useState<CartState>([]);
+  const [optimisticCart, addOptimistic] = useOptimistic(cart, (state: CartState, action: { type: "add" | "remove"; id: string }) =>
+    action.type === "add" ? [...state, action.id] : state.filter((id) => id !== action.id),
+  );
+  const [error, setError] = useState<string | null>(null);
+  const [receipt, setReceipt] = useState<string[] | null>(null);
+  const [pending, startTransition] = useTransition();
+
+  const [query, setQuery] = useState("");
+  const [program, setProgram] = useState("");
+  const [yearLevel, setYearLevel] = useState("");
+  const [termOffered, setTermOffered] = useState("");
+
+  // Restore cart from sessionStorage (chosen over DB EnrollmentCart — see PHASE3_ENROLLMENT.md).
+  useEffect(() => {
+    try {
+      const raw = sessionStorage.getItem(storageKey);
+      // Hydration-safe one-time restore from client storage.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      if (raw) setCart(JSON.parse(raw) as string[]);
+    } catch {
+      /* storage unavailable */
+    }
+  }, [storageKey]);
+
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(storageKey, JSON.stringify(cart));
+    } catch {
+      /* ignore */
+    }
+  }, [cart, storageKey]);
+
+  const byId = useMemo(() => new Map(sections.map((s) => [s.sectionId, s])), [sections]);
+  const programs = useMemo(() => [...new Set(sections.map((s) => s.program))].sort(), [sections]);
+  const existingUnits = existing.reduce((n, e) => n + e.units, 0);
+  const cartSections = optimisticCart.map((id) => byId.get(id)).filter(Boolean) as EnrollableSection[];
+  const cartUnits = cartSections.reduce((n, s) => n + s.units, 0);
+
+  function prereqGapFor(section: EnrollableSection) {
+    const gaps = detectPrerequisiteGaps(
+      completed,
+      section.prerequisites.map((p) => ({ ...p, subjectCode: section.code })),
+    );
+    return gaps.issues.filter((i) => i.kind === "PREREQUISITE_UNMET");
+  }
+
+  function conflictFor(section: EnrollableSection) {
+    const cand = { subjectId: section.subjectId, subjectCode: section.code, schedule: section.schedule };
+    const others = [
+      ...cartSections.map((s) => ({ subjectId: s.subjectId, subjectCode: s.code, schedule: s.schedule })),
+      ...existing.map((e) => ({ subjectId: e.subjectId, subjectCode: e.subjectCode, schedule: e.schedule })),
+    ];
+    const sched = detectScheduleConflict([cand], others);
+    const dup = detectDuplicateSubject(
+      [{ subjectId: section.subjectId, subjectCode: section.code }],
+      [...cartSections.map((s) => s.subjectId), ...existing.map((e) => e.subjectId)],
+    );
+    return { sched: sched.issues, dup: dup.issues };
+  }
+
+  function addReason(section: EnrollableSection): string | null {
+    if (!windowInfo.open) return "Window closed";
+    if (section.seatsLeft <= 0) return "Full";
+    if (cart.includes(section.sectionId)) return "In cart";
+    if (existing.some((e) => e.sectionId === section.sectionId)) return "Enrolled";
+    const gaps = prereqGapFor(section);
+    const blocking = gaps.filter((g) => !(g.kind === "PREREQUISITE_UNMET" && g.isCorequisite));
+    if (blocking.length > 0) return `Needs ${blocking[0]!.kind === "PREREQUISITE_UNMET" ? blocking[0]!.missingPrereqCode : "prerequisite"}`;
+    const { sched, dup } = conflictFor(section);
+    if (dup.length > 0) return "Duplicate subject";
+    if (sched.length > 0) return "Schedule conflict";
+    const cap = windowInfo.maxUnits;
+    if (!detectUnitOverload(section.units, existingUnits + cartUnits, cap).ok) {
+      const retryCap = windowInfo.allowOverload && windowInfo.overloadMaxUnits ? windowInfo.overloadMaxUnits : cap;
+      if (!detectUnitOverload(section.units, existingUnits + cartUnits, retryCap).ok) return "Unit overload";
+    }
+    return null;
+  }
+
+  function toggle(section: EnrollableSection) {
+    startTransition(async () => {
+      if (cart.includes(section.sectionId)) {
+        addOptimistic({ type: "remove", id: section.sectionId });
+        setCart((c) => c.filter((id) => id !== section.sectionId));
+      } else {
+        addOptimistic({ type: "add", id: section.sectionId });
+        setCart((c) => [...c, section.sectionId]);
+      }
+    });
+  }
+
+  async function confirm() {
+    setError(null);
+    startTransition(async () => {
+      const res = await enrollStudent({ studentId, sectionIds: cart, termId });
+      if (!res.ok) {
+        setReceipt(null);
+        setError(`${res.error.code}: ${res.error.message}`);
+        return;
+      }
+      const enrolled = res.data.enrollments as { subjectCode: string; sectionId: string }[];
+      setReceipt(enrolled.map((e) => `${e.subjectCode} (${byId.get(e.sectionId)?.sectionCode ?? ""})`));
+      setCart([]);
+      try {
+        sessionStorage.removeItem(storageKey);
+      } catch {
+        /* ignore */
+      }
+    });
+  }
+
+  const filtered = sections.filter(
+    (s) =>
+      (!query || `${s.code} ${s.title}`.toLowerCase().includes(query.toLowerCase())) &&
+      (!program || s.program === program) &&
+      (!yearLevel || s.yearLevel === Number(yearLevel)) &&
+      (!termOffered || s.termOffered === termOffered || s.termOffered === "BOTH"),
+  );
+
+  const selectCls =
+    "h-9 rounded-md border border-input bg-transparent px-2 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring";
+
+  return (
+    <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
+      <div className="space-y-3">
+        <div className="flex flex-wrap gap-2">
+          <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search code or title…" className="w-56" aria-label="Search subjects" />
+          <select aria-label="Program" className={selectCls} value={program} onChange={(e) => setProgram(e.target.value)}>
+            <option value="">All programs</option>
+            {programs.map((p) => <option key={p} value={p}>{p}</option>)}
+          </select>
+          <select aria-label="Year level" className={selectCls} value={yearLevel} onChange={(e) => setYearLevel(e.target.value)}>
+            <option value="">All years</option>
+            {[1, 2, 3, 4, 5, 6].map((y) => <option key={y} value={y}>Year {y}</option>)}
+          </select>
+          <select aria-label="Term offered" className={selectCls} value={termOffered} onChange={(e) => setTermOffered(e.target.value)}>
+            <option value="">Any term</option>
+            <option value="FIRST">First</option>
+            <option value="SECOND">Second</option>
+            <option value="SUMMER">Summer</option>
+          </select>
+        </div>
+
+        <div className="space-y-2">
+          {filtered.map((s) => {
+            const reason = addReason(s);
+            const inCart = cart.includes(s.sectionId);
+            return (
+              <div key={s.sectionId} className="flex flex-wrap items-start gap-3 rounded-md border p-3">
+                <div className="min-w-48 flex-1">
+                  <p className="text-sm font-medium">
+                    {s.code} — {s.title} <Badge variant="secondary">{s.units} units</Badge>
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    Section {s.sectionCode} · {s.instructor ?? "TBA"} · {s.room ?? "TBA"} · {s.seatsLeft} seat(s) left
+                  </p>
+                  <span className="mt-1 flex flex-wrap gap-1">
+                    {s.schedule.map((slot, i) => (
+                      <Badge key={i} variant="outline">{slot.day} {slot.start}–{slot.end}</Badge>
+                    ))}
+                    {s.prerequisites.map((p, i) => {
+                      const met = completed.some((c) => c.subjectId === p.prereqSubjectId && gradePassed(c.grade, p.minGrade));
+                      return (
+                        <Badge key={i} variant={met ? "secondary" : "destructive"}>
+                          {p.isCorequisite ? "Coreq: " : "Prereq: "}{p.prereqSubjectCode}{p.minGrade ? ` (${p.minGrade})` : ""}
+                        </Badge>
+                      );
+                    })}
+                  </span>
+                </div>
+                <Button size="sm" variant={inCart ? "outline" : "default"} disabled={!inCart && !!reason} onClick={() => toggle(s)}>
+                  {inCart ? "Remove" : reason ?? "Add to cart"}
+                </Button>
+              </div>
+            );
+          })}
+          {filtered.length === 0 && <p className="text-sm text-muted-foreground">No sections match your filters.</p>}
+        </div>
+      </div>
+
+      <aside className="space-y-3 self-start rounded-md border p-4 lg:sticky lg:top-4">
+        <p className="font-semibold">Cart — {termLabel}</p>
+        <p className="text-sm text-muted-foreground">
+          Units: {existingUnits + cartUnits} / {windowInfo.maxUnits}
+          {windowInfo.minUnits > 0 && <> (min {windowInfo.minUnits} recommended)</>}
+        </p>
+        {cartSections.length === 0 ? (
+          <p className="text-sm text-muted-foreground">No sections selected.</p>
+        ) : (
+          <ul className="space-y-1 text-sm">
+            {cartSections.map((s) => (
+              <li key={s.sectionId} className="flex items-center justify-between gap-2">
+                <span>{s.code} {s.sectionCode} <Badge variant="outline">{s.units}u</Badge></span>
+                <Button size="sm" variant="ghost" onClick={() => toggle(s)}>Remove</Button>
+              </li>
+            ))}
+          </ul>
+        )}
+        {error && (
+          <p role="alert" className="rounded-md bg-destructive/10 px-2 py-1 text-sm text-destructive">{error}</p>
+        )}
+        {receipt && (
+          <div role="status" className="rounded-md bg-green-50 px-2 py-1 text-sm text-green-800 dark:bg-green-950 dark:text-green-300">
+            Enrolled: {receipt.join(", ")}
+          </div>
+        )}
+        <Button className="w-full" disabled={!windowInfo.open || cart.length === 0 || pending} onClick={confirm}>
+          {pending ? "Confirming…" : "Confirm enrollment"}
+        </Button>
+        {!windowInfo.open && <p className="text-xs text-muted-foreground">Enrollment window is closed for this term.</p>}
+      </aside>
+    </div>
+  );
+}

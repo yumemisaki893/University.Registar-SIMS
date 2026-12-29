@@ -1,0 +1,7 @@
+{
+  "name": "Role assignment outside business hours",
+  "description": "governance.role.assign outside 07:00-19:00 Asia/Manila. Advisory ruleset.",
+  "query": "action=\"governance.role.assign\" | where _time hour not in (07..19)",
+  "severity": "MEDIUM",
+  "eventTypes": ["AuditLog"]
+}

@@ -1,0 +1,7 @@
+{
+  "name": "Repeated failed logins",
+  "description": "5 failed logins in 5 minutes from the same actor/IP hash. Advisory ruleset — load into your SIEM; detection happens there.",
+  "query": "action=\"auth.login.failed\" | stats count() by actorId, ipHash | where count() >= 5 within 5m",
+  "severity": "HIGH",
+  "eventTypes": ["AuditLog"]
+}

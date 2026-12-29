@@ -1,0 +1,35 @@
+-- Phase 15 manual backfill (reference — the executable path is
+-- scripts/backfill-departments.ts + prisma/seed.ts, both idempotent).
+-- NOTE: this file intentionally lives OUTSIDE prisma/migrations/ because
+-- Prisma replays every subdirectory there as a migration (Phase 11 lesson).
+--
+-- 1) Colleges for the University of Antique reference structure.
+--    campusId must be replaced with the MAIN campus uuid before running.
+-- 2) ProgramCampusOffering rows from distinct (Student.program, Student.campusId).
+-- 3) Student/Subject/Section/Faculty departmentId via Program lookup.
+-- 4) AuditLog.departmentId/campusId best-effort via entity joins (rows without
+--    a match stay NULL and are reported by /admin/audit?departmentId=null).
+-- 5) RoleAssignment rows from existing User.role values.
+
+-- (1) Colleges (run after replacing '<MAIN_CAMPUS_ID>')
+-- INSERT INTO "Department" (id, code, name, "campusId", type, "isActive", "createdAt", "updatedAt")
+-- SELECT gen_random_uuid()::text, v.code, v.name, '<MAIN_CAMPUS_ID>', 'COLLEGE', true, now(), now()
+-- FROM (VALUES
+--   ('CAS','College of Arts and Sciences'),
+--   ('CMG','College of Management and Governance'),
+--   ('CMS','College of Maritime Studies'),
+--   ('CIT','College of Industrial Technology'),
+--   ('CCJE','College of Criminal Justice and Education'),
+--   ('CEA','College of Engineering and Architecture'),
+--   ('CCIS','College of Computing and Information Sciences'),
+--   ('CTE','College of Teacher Education'),
+--   ('GS','Graduate Studies')
+-- ) AS v(code, name)
+-- ON CONFLICT (code) DO NOTHING;
+
+-- (2) Offerings from existing students (Program rows must exist first — seed creates them)
+-- INSERT INTO "ProgramCampusOffering" (id, "programId", "campusId", "isActive", "createdAt", "updatedAt")
+-- SELECT gen_random_uuid()::text, p.id, s."campusId", true, now(), now()
+-- FROM (SELECT DISTINCT program, "campusId" FROM "Student" WHERE "campusId" IS NOT NULL) s
+-- JOIN "Program" p ON p.code = s.program OR p.name = s.program
+-- ON CONFLICT ("programId", "campusId") DO NOTHING;

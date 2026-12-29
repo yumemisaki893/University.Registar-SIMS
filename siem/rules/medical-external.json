@@ -1,0 +1,8 @@
+{
+  "name": "Medical record read from untrusted network",
+  "description": "medical.view ALLOWED where network is not internal. Advisory ruleset for Splunk/Sentinel/Elastic.",
+  "query": "action=\"medical.view\" AND outcome=\"ALLOWED\"",
+  "severity": "CRITICAL",
+  "eventTypes": ["ReadAccessLog"],
+  "note": "Join with device posture / trusted network enrichment in the SIEM."
+}

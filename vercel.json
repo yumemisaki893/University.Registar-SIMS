@@ -1,0 +1,49 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "crons": [
+    {
+      "path": "/api/cron/retention",
+      "schedule": "0 3 * * *"
+    },
+    {
+      "path": "/api/cron/blob-gc",
+      "schedule": "0 4 * * 0"
+    },
+    {
+      "path": "/api/cron/hemis-snapshot",
+      "schedule": "0 5 1 * *"
+    },
+    {
+      "path": "/api/cron/finance-holds",
+      "schedule": "0 4 * * *"
+    },
+    {
+      "path": "/api/cron/early-warnings",
+      "schedule": "0 5 * * *"
+    },
+    {
+      "path": "/api/cron/expire-offers",
+      "schedule": "0 1 * * *"
+    },
+    {
+      "path": "/api/cron/warehouse",
+      "schedule": "0 2 * * *"
+    },
+    {
+      "path": "/api/cron/siem-flush",
+      "schedule": "*/5 * * * *"
+    },
+    {
+      "path": "/api/cron/ched-retry",
+      "schedule": "0 4 * * *"
+    },
+    {
+      "path": "/api/cron/hardware-health",
+      "schedule": "0 6 * * *"
+    },
+    {
+      "path": "/api/cron/research-reminders",
+      "schedule": "0 5 * * *"
+    }
+  ]
+}

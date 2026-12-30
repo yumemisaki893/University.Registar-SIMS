@@ -437,8 +437,8 @@ export type AuditAction =
   | "eteeap.equivalency.propose" | "eteeap.equivalency.assess"
   | "eteeap.panel.deliberate" | "eteeap.decision.record" | "eteeap.convert" | "eteeap.withdraw"
   // Phase 15 additions:
-  | "governance.user.create" | "governance.user.deactivate" | "governance.user.reactivate"
-  | "governance.user.password.reset" | "governance.user.logout.force"
+  | "governance.user.create" | "governance.user.deactivate" | "governance.user.reactivate" | "governance.user.rename"
+  | "governance.user.password.reset" | "governance.user.password.set" | "governance.user.logout.force"
   | "governance.role.assign" | "governance.role.approval" | "governance.role.revoke"
   | "governance.scope.assign" | "governance.scope.revoke"
   | "governance.college.create" | "governance.college.update" | "governance.college.deactivate" | "governance.college.head.assign"

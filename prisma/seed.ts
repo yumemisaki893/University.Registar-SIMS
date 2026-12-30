@@ -15,6 +15,7 @@ const prisma = new PrismaClient({ adapter });
 
 const SEED_USERS: { email: string; name: string; role: Role; passwordEnv: string; fallback: string }[] = [
   { email: "admin@registrar.local", name: "Ada Admin", role: "ADMIN", passwordEnv: "SEED_ADMIN_PASSWORD", fallback: "Admin123!" },
+  { email: "senioradmin@registrar.local", name: "Sam Senior Admin", role: "SENIOR_ADMIN", passwordEnv: "SEED_SENIOR_ADMIN_PASSWORD", fallback: "SeniorAdmin123!" },
   { email: "registrar@registrar.local", name: "Rita Registrar", role: "REGISTRAR", passwordEnv: "SEED_REGISTRAR_PASSWORD", fallback: "Registrar123!" },
   { email: "student@registrar.local", name: "Sam Student", role: "STUDENT", passwordEnv: "SEED_STUDENT_PASSWORD", fallback: "Student123!" },
   { email: "faculty@registrar.local", name: "Fred Faculty", role: "FACULTY", passwordEnv: "SEED_FACULTY_PASSWORD", fallback: "Faculty123!" },

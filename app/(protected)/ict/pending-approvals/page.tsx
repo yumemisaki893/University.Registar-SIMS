@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { RoleAssignmentActions } from "@/components/governance/forms";
 
 async function IctPendingApprovalsPageContent() {
-  await requireRole("ICT_ADMIN", "ICT_SENIOR", "ADMIN");
+  await requireRole("SENIOR_ADMIN");
   const rows = await prisma.roleAssignment.findMany({
     where: { status: "PENDING_APPROVAL" },
     orderBy: { assignedAt: "asc" },

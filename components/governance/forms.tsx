@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
-  createUser, deactivateUser, reactivateUser, resetUserPassword, forceUserLogout,
+  createUser, deactivateUser, reactivateUser, resetUserPassword, setUserPassword, forceUserLogout, updateUserName,
   assignRole, approveRoleAssignment, revokeRole, assignDepartmentScope, revokeDepartmentScope, createAccessLimit,
 } from "@/lib/governance/accounts";
 import {
@@ -68,7 +68,7 @@ export function CreateUserForm({ departments, campuses }: { departments: Array<{
       <label className="block space-y-1 text-sm">Last name<Input name="lastName" required /></label>
       <label className="block space-y-1 text-sm">Role<select name="role" className={selectCls} required value={role} onChange={(e) => setRole(e.target.value)}>
         <option value="">— select —</option>
-        {["DEPARTMENT_REGISTRAR", "DEPARTMENT_ADMIN", "DEPARTMENT_HEAD", "OBSERVER", "FACULTY", "STUDENT", "REGISTRAR", "REGISTRAR_DIRECTOR", "ICT_ADMIN", "ICT_SENIOR", "ADMIN"].map((r) => <option key={r}>{r}</option>)}
+        {["DEPARTMENT_REGISTRAR", "DEPARTMENT_ADMIN", "DEPARTMENT_HEAD", "OBSERVER", "FACULTY", "STUDENT", "REGISTRAR", "REGISTRAR_DIRECTOR", "ICT_ADMIN", "ICT_SENIOR", "ADMIN", "SENIOR_ADMIN"].map((r) => <option key={r}>{r}</option>)}
       </select></label>
       <label className="block space-y-1 text-sm">Campus (scope restriction)<select name="campusId" className={selectCls} defaultValue=""><option value="">— any campus in department —</option>{campuses.map((c) => <option key={c.id} value={c.id}>{c.code}</option>)}</select></label>
       <label className="block space-y-1 text-sm sm:col-span-2">Reason (required)<Input name="reason" required placeholder="e.g. CEA registrar vacancy" /></label>
@@ -83,6 +83,45 @@ export function CreateUserForm({ departments, campuses }: { departments: Array<{
       {GRANTABLE_NOTE[role] && <p className="text-xs text-amber-700 dark:text-amber-300 sm:col-span-3">{GRANTABLE_NOTE[role]}</p>}
       {msg && <span className="text-xs text-muted-foreground sm:col-span-3">{msg}</span>}
       <div className="sm:col-span-3"><Button type="submit" size="sm">Create account</Button></div>
+    </form>
+  );
+}
+
+export function ChangeNameForm({ userId, initialName }: { userId: string; initialName: string | null }) {
+  const { run, msg } = useGovRun();
+  return (
+    <form className="space-y-2 rounded-md border p-3" action={async (fd) => {
+      const name = String(fd.get("name") ?? "").trim();
+      if (!name) return;
+      await run("Name updated", async () => updateUserName(userId, name));
+    }}>
+      <label className="block space-y-1 text-sm">Display name (SENIOR_ADMIN only)
+        <Input name="name" defaultValue={initialName ?? ""} required placeholder="Full name" />
+      </label>
+      <Button type="submit">Change name</Button>
+      {msg && <p className="text-xs text-muted-foreground">{msg}</p>}
+    </form>
+  );
+}
+
+export function SetPasswordForm({ userId }: { userId: string }) {
+  const { run, msg } = useGovRun();
+  return (
+    <form className="space-y-2 rounded-md border p-3" action={async (fd) => {
+      const pw = String(fd.get("newPassword") ?? "").trim();
+      const confirm = String(fd.get("confirmPassword") ?? "").trim();
+      if (!pw || pw.length < 10) { return; }
+      if (pw !== confirm) { return; }
+      await run("Password set — all existing sessions invalidated", () => setUserPassword(userId, pw));
+    }}>
+      <label className="block space-y-1 text-sm">New password (SENIOR_ADMIN only, takes effect immediately)
+        <Input name="newPassword" type="password" required minLength={10} placeholder="Min. 10 characters" />
+      </label>
+      <label className="block space-y-1 text-sm">Confirm new password
+        <Input name="confirmPassword" type="password" required minLength={10} />
+      </label>
+      <Button type="submit">Set password</Button>
+      {msg && <p className="text-xs text-muted-foreground">{msg}</p>}
     </form>
   );
 }

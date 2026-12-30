@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { listUsers } from "@/lib/governance/accounts";
 
 async function IctUsersPageContent({ searchParams }: PageProps<"/ict/users">) {
-  await requireRole("ICT_ADMIN", "ICT_SENIOR", "ADMIN", "REGISTRAR_DIRECTOR", "DEPARTMENT_ADMIN", "DEPARTMENT_REGISTRAR");
+  await requireRole("SENIOR_ADMIN");
   const sp = await searchParams;
   const get = (k: string) => (typeof sp?.[k] === "string" ? (sp[k] as string) : undefined);
   const [result, departments, campuses] = await Promise.all([

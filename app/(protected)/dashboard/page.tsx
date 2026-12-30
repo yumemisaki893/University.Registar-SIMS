@@ -5,6 +5,7 @@ import { getOutcomeAttainmentSummary } from "@/lib/obe/attainment";
 
 const ROLE_BLURB: Record<string, string> = {
   ADMIN: "Full access: students, enrollment, templates, ID generation, and privacy tools.",
+  SENIOR_ADMIN: "Full access, plus creating accounts of every role, including other senior admins.",
   REGISTRAR: "Students, enrollment, and ID generation for your registrar office.",
   STUDENT: "Your profile and your generated school ID.",
 };

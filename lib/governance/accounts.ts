@@ -37,11 +37,13 @@ function coded(code: string, status: number, message: string): Error {
   return e;
 }
 
-const ACCT_ROLES = ["ICT_ADMIN", "ADMIN"] as const;
+// SENIOR_ADMIN has the sole privilege to create profiles, rename accounts,
+// and grant roles/scopes (see updateUserName, createUser, assignRole, assignDepartmentScope).
+const ACCT_ROLES = ["SENIOR_ADMIN"] as const;
 
 function assertGrantable(actorRole: string, targetRole: string, opts?: { viaCreateUser?: boolean }): { pendingApproval: boolean } {
   if ((ADMIN_ONLY_GRANT_ROLES as readonly string[]).includes(targetRole)) {
-    if (actorRole !== "ADMIN") {
+    if (!(["ADMIN", "SENIOR_ADMIN"] as const).includes(actorRole as "ADMIN" | "SENIOR_ADMIN")) {
       if (opts?.viaCreateUser) {
         throw new InsufficientRoleError(`${targetRole} can only be provisioned by an existing ADMIN (separation of duties). Use assignRole to propose a PENDING_APPROVAL assignment.`);
       }
@@ -174,6 +176,29 @@ export async function resetUserPassword(userId: string): Promise<ActionResult<{ 
   } catch (err) { return fail(err); }
 }
 
+/**
+ * SENIOR_ADMIN sets a new password directly (takes effect immediately, all
+ * existing sessions invalidated via tokenVersion bump). SENIOR_ADMIN only.
+ */
+export async function setUserPassword(userId: string, newPassword: string): Promise<ActionResult<{ id: string }>> {
+  try {
+    const parsed = z.object({ userId: z.string().min(1), newPassword: z.string().min(10, "Password must be at least 10 characters.") }).parse({ userId, newPassword });
+    const passwordHash = await bcrypt.hash(parsed.newPassword, 12);
+    const row = await withAudit(
+      { action: "governance.user.password.set", entityType: "User", roles: [...ACCT_ROLES] },
+      async (tx) => {
+        const updated = await tx.user.update({
+          where: { id: parsed.userId },
+          data: { passwordHash, passwordResetTokenHash: null, passwordResetExpiresAt: null, tokenVersion: { increment: 1 } },
+          select: { id: true },
+        });
+        return { entityId: updated.id, value: updated };
+      },
+    );
+    return { ok: true, data: row };
+  } catch (err) { return fail(err); }
+}
+
 export async function completePasswordReset(token: string, newPassword: string): Promise<ActionResult<{ ok: true }>> {
   try {
     const parsed = z.object({ token: z.string().min(10), newPassword: z.string().min(10, "Password must be at least 10 characters.") }).parse({ token, newPassword });
@@ -210,6 +235,22 @@ export async function forceUserLogout(userId: string): Promise<ActionResult<{ id
  * ICT_ADMIN granting ADMIN/REGISTRAR_DIRECTOR/ICT_SENIOR or DR/DA/DH creates
  * PENDING_APPROVAL; ADMIN grants directly. ACTIVE grants also set User.role.
  */
+/** SENIOR_ADMIN sole privilege: rename an account (User.name). */
+export async function updateUserName(userId: string, name: string): Promise<ActionResult<{ id: string; name: string }>> {
+  try {
+    const parsed = z.object({ userId: z.string().min(1), name: z.string().trim().min(1) }).parse({ userId, name });
+    const row = await withAudit(
+      { action: "governance.user.rename", entityType: "User", roles: [...ACCT_ROLES], contextJson: { newName: parsed.name } },
+      async (tx) => {
+        const updated = await tx.user.update({ where: { id: parsed.userId }, data: { name: parsed.name }, select: { id: true, name: true } });
+        return { entityId: updated.id, value: { id: updated.id, name: updated.name ?? parsed.name } };
+      },
+    );
+    revalidateTag("governance-users", "max");
+    return { ok: true, data: row };
+  } catch (err) { return fail(err); }
+}
+
 export async function assignRole(input: unknown): Promise<ActionResult<{ id: string; status: string }>> {
   try {
     const data = assignRoleSchema.parse(input);
@@ -246,7 +287,7 @@ export async function approveRoleAssignment(assignmentId: string, decision: "APP
   try {
     const parsed = z.object({ decision: z.enum(["APPROVED", "REJECTED"]), note: z.string().trim().optional() }).parse({ decision, note });
     const row = await withAudit(
-      { action: "governance.role.approval", entityType: "RoleAssignment", roles: ["ADMIN"], contextJson: { decision, note } },
+      { action: "governance.role.approval", entityType: "RoleAssignment", roles: [...ACCT_ROLES], contextJson: { decision, note } },
       async (tx, actor) => {
         const assignment = await tx.roleAssignment.findUniqueOrThrow({ where: { id: assignmentId } });
         if (assignment.status !== "PENDING_APPROVAL") throw coded("NOT_PENDING", 409, `Assignment is ${assignment.status}, not PENDING_APPROVAL.`);
@@ -339,7 +380,7 @@ export async function revokeDepartmentScope(scopeId: string, reason: string): Pr
   } catch (err) { return fail(err); }
 }
 
-const LIST_ROLES = ["ICT_ADMIN", "ICT_SENIOR", "ADMIN", "REGISTRAR_DIRECTOR", "DEPARTMENT_ADMIN", "DEPARTMENT_REGISTRAR"] as const;
+const LIST_ROLES = ["SENIOR_ADMIN", "ICT_ADMIN", "ICT_SENIOR", "ADMIN", "REGISTRAR_DIRECTOR", "DEPARTMENT_ADMIN", "DEPARTMENT_REGISTRAR"] as const;
 
 export async function listUsers(input?: unknown): Promise<ActionResult<{ rows: unknown[]; total: number; page: number; pageSize: number }>> {
   try {

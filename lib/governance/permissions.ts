@@ -50,6 +50,14 @@ const GLOBAL_MATRIX: Record<string, Capability[]> = {
     CAPABILITIES.subjectEdit, CAPABILITIES.gradeApprove, CAPABILITIES.gradeOverride, CAPABILITIES.credentialIssue,
     CAPABILITIES.medicalRead, CAPABILITIES.documentSign,
   ],
+  SENIOR_ADMIN: [
+    CAPABILITIES.userCreate, CAPABILITIES.userDeactivate, CAPABILITIES.roleAssign, CAPABILITIES.roleApprove, CAPABILITIES.scopeAssign,
+    CAPABILITIES.departmentCreate, CAPABILITIES.programCreate, CAPABILITIES.programCampusMap, CAPABILITIES.collegeHeadAssign,
+    CAPABILITIES.passwordReset, CAPABILITIES.systemConfig, CAPABILITIES.auditView, CAPABILITIES.readLogView,
+    CAPABILITIES.footprintRegistrar, CAPABILITIES.footprintInstructor, CAPABILITIES.footprintIct,
+    CAPABILITIES.subjectEdit, CAPABILITIES.gradeApprove, CAPABILITIES.gradeOverride, CAPABILITIES.credentialIssue,
+    CAPABILITIES.medicalRead, CAPABILITIES.documentSign,
+  ],
   REGISTRAR_DIRECTOR: [
     CAPABILITIES.auditView, CAPABILITIES.footprintRegistrar, CAPABILITIES.footprintInstructor,
     CAPABILITIES.subjectEdit, CAPABILITIES.gradeApprove, CAPABILITIES.credentialIssue,
@@ -72,12 +80,12 @@ export function can(role: string, capability: Capability): boolean {
 }
 
 /** Roles that are global for department access (see assertDepartmentAccess). */
-export const GLOBAL_DEPARTMENT_ROLES = ["ADMIN", "REGISTRAR", "REGISTRAR_DIRECTOR"] as const;
+export const GLOBAL_DEPARTMENT_ROLES = ["ADMIN", "SENIOR_ADMIN", "REGISTRAR", "REGISTRAR_DIRECTOR"] as const;
 /** Roles that are global for campus access via the Phase 9/12 campus scope. */
-export const GLOBAL_CAMPUS_ROLES = ["ADMIN", "REGISTRAR", "REGISTRAR_DIRECTOR", "ICT_ADMIN", "ICT_SENIOR"] as const;
+export const GLOBAL_CAMPUS_ROLES = ["ADMIN", "SENIOR_ADMIN", "REGISTRAR", "REGISTRAR_DIRECTOR", "ICT_ADMIN", "ICT_SENIOR"] as const;
 
-/** Roles only an existing ADMIN may grant (SoD rule 2). */
-export const ADMIN_ONLY_GRANT_ROLES = ["ADMIN", "REGISTRAR_DIRECTOR", "ICT_SENIOR"] as const;
+/** Roles only an existing ADMIN or SENIOR_ADMIN may grant (SoD rule 2). */
+export const ADMIN_ONLY_GRANT_ROLES = ["ADMIN", "SENIOR_ADMIN", "REGISTRAR_DIRECTOR", "ICT_SENIOR"] as const;
 /** Roles ICT_ADMIN may grant only via PENDING_APPROVAL (dual-approval flow). */
 export const ICT_ADMIN_APPROVAL_ROLES = ["DEPARTMENT_REGISTRAR", "DEPARTMENT_ADMIN", "DEPARTMENT_HEAD"] as const;
 /** Roles ICT_ADMIN may grant directly (ACTIVE). */

@@ -60,7 +60,7 @@ const ROLE_PREFIXES: { prefix: string; roles: Role[] }[] = [
   { prefix: "/alumni", roles: ["ALUMNI_RELATIONS_OFFICER", "ADMIN", "REGISTRAR"] },
   { prefix: "/ce", roles: ["CE_ADMINISTRATOR", "PRC_LIAISON", "BOARD_REVIEW_COORDINATOR", "ADMIN"] },
   { prefix: "/my-ce", roles: ["STUDENT", "CE_ADMINISTRATOR", "PRC_LIAISON", "ADMIN"] },
-  { prefix: "/ict", roles: ["ICT_ADMIN", "ICT_SENIOR", "ADMIN"] },
+  { prefix: "/ict", roles: ["ICT_ADMIN", "ICT_SENIOR", "ADMIN", "SENIOR_ADMIN"] },
   { prefix: "/irb", roles: ["RESEARCH_DIRECTOR", "IRB_CHAIR", "IRB_MEMBER", "ADMIN", "ICT_SENIOR"] },
   { prefix: "/extension", roles: ["EXTENSION_DIRECTOR", "ADMIN", "DEPARTMENT_HEAD", "ICT_SENIOR", "FACULTY"] },
   { prefix: "/knowledge", roles: ["KNOWLEDGE_MANAGER", "ADMIN", "RESEARCH_DIRECTOR", "EXTENSION_DIRECTOR", "ICT_SENIOR", "FACULTY", "STUDENT"] },

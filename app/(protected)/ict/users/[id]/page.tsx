@@ -3,7 +3,7 @@ import Link from "next/link";
 import { requireRole } from "@/lib/auth/guards";
 import { prisma } from "@/lib/prisma";
 import { Badge } from "@/components/ui/badge";
-import { AssignRoleForm, AssignScopeForm, RevokeScopeButton, RoleAssignmentActions, UserAdminActions } from "@/components/governance/forms";
+import { AssignRoleForm, AssignScopeForm, ChangeNameForm, RevokeScopeButton, RoleAssignmentActions, SetPasswordForm, UserAdminActions } from "@/components/governance/forms";
 import { getUser } from "@/lib/governance/accounts";
 import { canViewFootprintSync } from "@/lib/governance/footprint-visibility";
 import { classifyTarget } from "@/lib/governance/footprint-targets";
@@ -12,7 +12,7 @@ import { getActiveDeptScopes, departmentClosure } from "@/lib/governance/scope";
 const TABS = ["Profile", "Roles", "Departments", "Access Log", "Audit"] as const;
 
 async function IctUserDetailPageContent({ params, searchParams }: PageProps<"/ict/users/[id]">) {
-  const actor = await requireRole("ICT_ADMIN", "ICT_SENIOR", "ADMIN", "REGISTRAR_DIRECTOR", "DEPARTMENT_ADMIN", "DEPARTMENT_REGISTRAR");
+  const actor = await requireRole("SENIOR_ADMIN");
   const { id } = await params;
   const sp = await searchParams;
   const tab = typeof sp?.tab === "string" ? sp.tab : "Profile";
@@ -51,11 +51,15 @@ async function IctUserDetailPageContent({ params, searchParams }: PageProps<"/ic
       </nav>
 
       {tab === "Profile" && (
-        <div className="grid gap-2 rounded-md border p-4 text-sm sm:grid-cols-2">
-          <p><strong>Email:</strong> {user.email}</p>
-          <p><strong>Primary role:</strong> {user.role}</p>
-          <p><strong>Created:</strong> {String(user.createdAt).slice(0, 10)}</p>
-          <p><strong>Footprint class:</strong> {classification}</p>
+        <div className="space-y-4">
+          <div className="grid gap-2 rounded-md border p-4 text-sm sm:grid-cols-2">
+            <p><strong>Email:</strong> {user.email}</p>
+            <p><strong>Primary role:</strong> {user.role}</p>
+            <p><strong>Created:</strong> {String(user.createdAt).slice(0, 10)}</p>
+            <p><strong>Footprint class:</strong> {classification}</p>
+          </div>
+          <ChangeNameForm userId={user.id} initialName={user.name} />
+          <SetPasswordForm userId={user.id} />
         </div>
       )}
       {tab === "Roles" && (

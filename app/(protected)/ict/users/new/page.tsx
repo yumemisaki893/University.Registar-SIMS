@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { CreateUserForm } from "@/components/governance/forms";
 
 async function IctNewUserPageContent() {
-  await requireRole("ICT_ADMIN", "ADMIN");
+  await requireRole("SENIOR_ADMIN");
   const [departments, campuses] = await Promise.all([
     prisma.department.findMany({ orderBy: { name: "asc" }, select: { id: true, code: true, name: true } }).catch(() => []),
     prisma.institutionCampus.findMany({ orderBy: { code: "asc" }, select: { id: true, code: true } }).catch(() => []),

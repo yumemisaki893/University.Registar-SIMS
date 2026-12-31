@@ -4,6 +4,7 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { prisma } from "@/lib/prisma";
 import { GeneratorClient, type StudentOption, type TemplateOption } from "@/components/id/generator-client";
 import { ForbiddenBoundary } from "@/components/layout/forbidden";
+import { canGenerateIds } from "@/lib/id/generator-access";
 
 async function GenerateIdPageContent() {
   const user = await getCurrentUser();
@@ -33,7 +34,7 @@ async function GenerateIdPageContent() {
   return (
     <section className="space-y-4">
       <h1 className="text-xl font-semibold">3D ID Generator</h1>
-      <GeneratorClient templates={visible} initialStudent={initialStudent} canPickStudent={user.role !== "STUDENT"} />
+      <GeneratorClient templates={visible} initialStudent={initialStudent} canPickStudent={user.role !== "STUDENT"} canGenerate={canGenerateIds(user.role)} isStudent={user.role === "STUDENT"} />
     </section>
   );
 }

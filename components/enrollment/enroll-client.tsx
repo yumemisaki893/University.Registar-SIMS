@@ -13,6 +13,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { ArrowRight, BadgeCheck, BookOpen, CalendarCheck, Check, ClipboardList, Send, X, type LucideIcon } from "lucide-react";
 
 export type EnrollableSection = {
   sectionId: string;
@@ -31,6 +32,139 @@ export type EnrollableSection = {
   capacity: number;
   prerequisites: { prereqSubjectId: string; prereqSubjectCode: string; minGrade: string | null; isCorequisite: boolean }[];
 };
+
+type FlowStep = {
+  icon: LucideIcon;
+  title: string;
+  detail: string;
+  state: "done" | "current" | "upcoming" | "blocked";
+};
+
+/**
+ * Enrollment process flowchart — mirrors the live state of this page:
+ * window → pick subjects → review units → confirm → enrolled.
+ */
+function EnrollFlowchart({
+  windowInfo,
+  cartCount,
+  totalUnits,
+  existingCount,
+  justEnrolled,
+}: {
+  windowInfo: { open: boolean; closesAt: string | null; maxUnits: number; minUnits: number; allowOverload: boolean; overloadMaxUnits: number | null };
+  cartCount: number;
+  totalUnits: number;
+  existingCount: number;
+  justEnrolled: boolean;
+}) {
+  const effectiveMax = windowInfo.allowOverload && windowInfo.overloadMaxUnits ? windowInfo.overloadMaxUnits : windowInfo.maxUnits;
+  const unitsOk = totalUnits > 0 && totalUnits <= effectiveMax && (windowInfo.minUnits <= 0 || totalUnits >= windowInfo.minUnits);
+  const enrolled = justEnrolled || existingCount > 0;
+
+  const steps: FlowStep[] = [
+    {
+      icon: CalendarCheck,
+      title: "Check window",
+      detail: windowInfo.open
+        ? windowInfo.closesAt
+          ? `Open · closes ${windowInfo.closesAt.slice(0, 10)}`
+          : "Enrollment is open"
+        : "Window is not open",
+      state: windowInfo.open ? "done" : "blocked",
+    },
+    {
+      icon: BookOpen,
+      title: "Pick subjects",
+      detail: cartCount > 0 ? `${cartCount} in cart` : "Browse & add sections",
+      state: justEnrolled || cartCount > 0 ? "done" : windowInfo.open ? "current" : "upcoming",
+    },
+    {
+      icon: ClipboardList,
+      title: "Review cart",
+      detail:
+        cartCount === 0
+          ? `Aim for ${windowInfo.minUnits}–${effectiveMax} units`
+          : totalUnits > effectiveMax
+            ? `${totalUnits} units — over the ${effectiveMax}-unit limit`
+            : windowInfo.minUnits > 0 && totalUnits < windowInfo.minUnits
+              ? `${totalUnits} units — below ${windowInfo.minUnits}-unit minimum`
+              : `${totalUnits} units — within limits`,
+      state: justEnrolled ? "done" : cartCount > 0 ? (unitsOk ? "done" : "current") : "upcoming",
+    },
+    {
+      icon: Send,
+      title: "Confirm enrollment",
+      detail: justEnrolled ? "Confirmed below" : cartCount > 0 && unitsOk && windowInfo.open ? "Ready when you are" : "Confirm in the cart panel",
+      state: justEnrolled ? "done" : cartCount > 0 && unitsOk && windowInfo.open ? "current" : "upcoming",
+    },
+    {
+      icon: BadgeCheck,
+      title: "Enrolled",
+      detail: justEnrolled ? "Enrollment complete" : existingCount > 0 ? `${existingCount} subject(s) enrolled` : "Receipt appears here",
+      state: enrolled ? "done" : "upcoming",
+    },
+  ];
+
+  const doneCount = steps.filter((s) => s.state === "done").length;
+  const pct = Math.round((doneCount / steps.length) * 100);
+
+  return (
+    <section aria-label="Enrollment progress" className="rounded-md border p-4">
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <h2 className="text-sm font-semibold">Enrollment process</h2>
+        <span className="text-xs text-muted-foreground" aria-live="polite">
+          {pct}% complete
+        </span>
+      </div>
+      <div
+        role="progressbar"
+        aria-valuenow={pct}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-label="Enrollment progress"
+        className="mb-4 h-2 overflow-hidden rounded-full bg-muted"
+      >
+        <div className="h-full rounded-full bg-primary transition-[width] duration-300" style={{ width: `${pct}%` }} />
+      </div>
+      <ol className="flex flex-col gap-3 md:flex-row md:items-start md:gap-0">
+        {steps.map((step, i) => {
+          const Icon = step.icon;
+          const circle =
+            step.state === "done"
+              ? "bg-emerald-600 text-white"
+              : step.state === "current"
+                ? "bg-primary text-primary-foreground ring-4 ring-primary/20"
+                : step.state === "blocked"
+                  ? "bg-destructive text-white"
+                  : "bg-muted text-muted-foreground";
+          return (
+            <li key={step.title} className="relative flex items-start gap-3 md:min-w-0 md:flex-1 md:flex-col md:items-center md:text-center">
+              {i > 0 && (
+                <ArrowRight
+                  aria-hidden
+                  className="absolute -left-2 top-3.5 hidden size-4 text-muted-foreground md:block"
+                />
+              )}
+              <span className={`relative flex size-11 shrink-0 items-center justify-center rounded-full ${circle}`}>
+                {step.state === "done" ? <Check aria-hidden className="size-5" /> : step.state === "blocked" ? <X aria-hidden className="size-5" /> : <Icon aria-hidden className="size-5" />}
+              </span>
+              <span className="min-w-0 md:mt-2 md:px-1">
+                <span
+                  className={`block text-sm ${step.state === "current" ? "font-semibold" : "font-medium"}`}
+                  aria-current={step.state === "current" ? "step" : undefined}
+                >
+                  {i + 1}. {step.title}
+                </span>
+                <span className={`block text-xs ${step.state === "blocked" ? "text-destructive" : "text-muted-foreground"}`}>{step.detail}</span>
+              </span>
+              {i < steps.length - 1 && <ArrowRight aria-hidden className="mt-3 size-4 shrink-0 rotate-90 text-muted-foreground md:hidden" />}
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  );
+}
 
 export type CompletedSubject = { subjectId: string; subjectCode: string; grade: string | null };
 export type ExistingEnrollment = { sectionId: string; subjectId: string; subjectCode: string; units: number; schedule: ScheduleSlotLike[] };
@@ -179,7 +313,15 @@ export function EnrollClient({
     "h-9 rounded-md border border-input bg-transparent px-2 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring";
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
+    <div className="space-y-4">
+      <EnrollFlowchart
+        windowInfo={windowInfo}
+        cartCount={cart.length}
+        totalUnits={existingUnits + cartUnits}
+        existingCount={existing.length}
+        justEnrolled={receipt !== null}
+      />
+      <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
       <div className="space-y-3">
         <div className="flex flex-wrap gap-2">
           <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search code or title…" className="w-56" aria-label="Search subjects" />
@@ -267,6 +409,7 @@ export function EnrollClient({
         </Button>
         {!windowInfo.open && <p className="text-xs text-muted-foreground">Enrollment window is closed for this term.</p>}
       </aside>
+      </div>
     </div>
   );
 }

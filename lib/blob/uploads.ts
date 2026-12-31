@@ -10,6 +10,7 @@ import type { Role } from "@/generated/prisma/client";
 import { idBlobPrefix } from "@/lib/blob/prefix";
 import { notifyStudent } from "@/lib/notifications/send";
 import { assertNoHold } from "@/lib/holds/checks";
+import { ID_GENERATOR_ROLES } from "@/lib/id/generator-access";
 
 export type ActionResult<T> =
   | { ok: true; data: T }
@@ -32,12 +33,19 @@ function fail(err: unknown): Extract<ActionResult<never>, { ok: false }> {
   return toActionError(err);
 }
 
-/** Staff may generate for anyone; a Student only for their linked record. */
-async function assertCanGenerateFor(actorId: string, role: Role, studentId: string): Promise<void> {
-  if (role === "ADMIN" || role === "REGISTRAR") return;
+/** Official ID generation/issuance is restricted to ICT accounts only. */
+async function assertCanGenerateFor(role: Role): Promise<void> {
+  if (!ID_GENERATOR_ROLES.includes(role)) {
+    throw new ForbiddenError("ID generation is restricted to ICT accounts (ICT_ADMIN, ICT_SENIOR, SENIOR_ADMIN).");
+  }
+}
+
+/** Reading generated ID records: ICT + ADMIN/REGISTRAR staff, or a Student reading their own. */
+async function assertCanReadGeneratedIds(actorId: string, role: Role, studentId: string): Promise<void> {
+  if (role === "ADMIN" || role === "REGISTRAR" || ID_GENERATOR_ROLES.includes(role)) return;
   const me = await prisma.user.findUnique({ where: { id: actorId }, select: { linkedStudentId: true } });
   if (!me?.linkedStudentId || me.linkedStudentId !== studentId) {
-    throw new ForbiddenError("Students may generate IDs only for themselves.");
+    throw new ForbiddenError("Students may view generated IDs only for themselves.");
   }
 }
 
@@ -75,7 +83,7 @@ export async function createIdUploadUrl(
   try {
     const parsed = createUploadUrlSchema.parse(input);
     const actor = await requireUser();
-    await assertCanGenerateFor(actor.id, actor.role, parsed.studentId);
+    await assertCanGenerateFor(actor.role);
     await assertNoHold(parsed.studentId, "id");
     await prisma.idTemplate.findUniqueOrThrow({ where: { id: parsed.templateId } });
     await prisma.student.findUniqueOrThrow({ where: { id: parsed.studentId } });
@@ -119,13 +127,13 @@ export async function finalizeGeneratedId(
   try {
     const data = finalizeSchema.parse(input);
     const actor = await requireUser();
-    await assertCanGenerateFor(actor.id, actor.role, data.studentId);
+    await assertCanGenerateFor(actor.role);
     await assertNoHold(data.studentId, "id");
     assertBlobOwnership(data.frontPngBlobUrl, actor.id, data.templateId, data.studentId);
     if (data.backPngBlobUrl) assertBlobOwnership(data.backPngBlobUrl, actor.id, data.templateId, data.studentId);
     if (data.snapshotBlobUrl) assertBlobOwnership(data.snapshotBlobUrl, actor.id, data.templateId, data.studentId);
 
-    const allRoles: Role[] = ["ADMIN", "REGISTRAR", "STUDENT"];
+    const allRoles: Role[] = [...ID_GENERATOR_ROLES];
     const result = await withAudit(
       { action: "id.generate", entityType: "GeneratedId", roles: allRoles },
       async (tx) => {
@@ -178,9 +186,9 @@ export async function attachSnapshot(
   try {
     const actor = await requireUser();
     const row = await prisma.generatedId.findUniqueOrThrow({ where: { id: generatedId } });
-    await assertCanGenerateFor(actor.id, actor.role, row.studentId);
+    await assertCanGenerateFor(actor.role);
     assertBlobOwnership(snapshotBlobUrl, actor.id, row.templateId, row.studentId);
-    const allRoles: Role[] = ["ADMIN", "REGISTRAR", "STUDENT"];
+    const allRoles: Role[] = [...ID_GENERATOR_ROLES];
     await withAudit(
       {
         action: "id.snapshot.attach",
@@ -221,7 +229,7 @@ export async function getStudentGeneratedIds(
 ): Promise<ActionResult<Record<string, unknown>[]>> {
   try {
     const actor = await requireUser();
-    await assertCanGenerateFor(actor.id, actor.role, studentId);
+    await assertCanReadGeneratedIds(actor.id, actor.role, studentId);
     const rows = await prisma.generatedId.findMany({
       where: {
         studentId,

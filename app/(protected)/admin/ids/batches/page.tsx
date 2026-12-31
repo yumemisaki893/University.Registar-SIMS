@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
 async function BatchesPageContent() {
-  await requireRole("ADMIN", "REGISTRAR");
+  const user = await requireRole("ADMIN", "REGISTRAR");
   const batches = await prisma.idBatch.findMany({
     orderBy: { createdAt: "desc" },
     include: { template: { select: { name: true } } },
@@ -15,7 +15,7 @@ async function BatchesPageContent() {
     <section className="space-y-4">
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-semibold">ID Batches</h1>
-        <Button asChild><Link href="/admin/ids/batches/new">New batch</Link></Button>
+        {user.role === "ADMIN" && <Button asChild><Link href="/admin/ids/batches/new">New batch</Link></Button>}
       </div>
       <div className="space-y-2">
         {batches.map((b) => {

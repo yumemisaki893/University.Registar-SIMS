@@ -1,8 +1,8 @@
 "use client";
 
-import { forwardRef, Suspense, useEffect, useImperativeHandle, useMemo, useRef } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef } from "react";
 import { Canvas, useFrame, type ThreeEvent } from "@react-three/fiber";
-import { ContactShadows, Environment, Lightformer, OrbitControls } from "@react-three/drei";
+import { ContactShadows, OrbitControls } from "@react-three/drei";
 import * as THREE from "three";
 import type { CardGeometry } from "@/lib/id/types";
 
@@ -187,16 +187,14 @@ export const IdCard3D = forwardRef<IdCard3DHandle, Props>(function IdCard3D(prop
           cameraRef.current = camera;
         }}
       >
-        <Suspense fallback={null}>
-          <Environment resolution={256}>
-            <group rotation={[-Math.PI / 3, 0, 0]}>
-              <Lightformer form="circle" intensity={4} position={[0, 5, -9]} scale={2} />
-              <Lightformer form="rect" intensity={2} position={[-5, 1, -1]} scale={[3, 0.5]} />
-              <Lightformer form="rect" intensity={2} position={[5, -1, -1]} scale={[3, 0.5]} />
-            </group>
-          </Environment>
-        </Suspense>
+        {/* Studio lighting (plain lights only). drei's <Environment> portal
+            mode goes through fiber's createPortal/Gate, whose conditional
+            React.use() trips React 19's conditional-use-of-use warning. */}
         <ambientLight intensity={0.4} />
+        <directionalLight position={[4, 6, 6]} intensity={1.6} />
+        <directionalLight position={[-6, 2, 4]} intensity={0.7} />
+        <directionalLight position={[0, 3, -6]} intensity={0.9} />
+        <pointLight position={[0, -4, 4]} intensity={0.4} />
         <CardMesh {...props} />
         <ContactShadows position={[0, -1.3, 0]} opacity={0.35} blur={2.5} far={3} />
         <OrbitControls

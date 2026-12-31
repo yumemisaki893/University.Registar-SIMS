@@ -30,31 +30,31 @@ A full-lifecycle registrar platform for Philippine higher education institutions
 
 ## Flagship Features
 
-### 🎴 PSD-to-Three.js 3D ID Card Generator
+### PSD-to-Three.js 3D ID Card Generator
 Administrators upload a `.psd` ID mockup, map its layers to student fields, and the system composites **real student data** onto a live, rotatable, flip-able Three.js card (`components/id/IdCard3D.tsx`). PSD parsing runs in a Web Worker (`workers/psd.worker.ts`, `ag-psd` + OffscreenCanvas) so serverless functions stay lean. Exports print-ready flat PNGs and shareable 3D snapshots; the same pipeline powers transcript/diploma/certificate generation with multi-page and table handling. Public QR verification tokens let anyone verify a credential at `/verify/[sid]` — with a built-in camera scanner at `/verify/scan`.
 
-### 🛡️ Governance-first RBAC — 39 roles, hard scope boundaries
+### Governance-first RBAC — 39 roles, hard scope boundaries
 Department- and campus-scoped access is enforced **server-side on every Server Action**, never just in the UI. Roles range from `STUDENT` and `PARENT` to `DEPARTMENT_REGISTRAR`, `ICT_ADMIN` (technical, separation-of-duties enforced), `SENIOR_ADMIN`, `REGISTRAR_DIRECTOR`, and read-only `OBSERVER` — each with its own navigation surface (correct Lucide icon per destination) and footprint visibility rules.
 
-### 👣 Every action leaves a footprint
+### Every action leaves a footprint
 Mutations write `AuditLog` rows with before/after state and department/campus context inside the same transaction. Reads of a student's record by anyone other than the student write `ReadAccessLog` rows, so a DPA right-to-access request (“who accessed this student?”) is answered in one click.
 
-### 🔑 Flexible sign-in + self-service profile manager
+### Flexible sign-in + self-service profile manager
 Sign in with **email or `@username`** (also accepts the legacy bare-name demo mapping). Users manage their own account from **My Profile**: create/change their username (live availability check), upload a profile picture, and maintain contact numbers, additional email addresses, and social media accounts — all validated and audited. Admins can also set a username at account creation.
 
-### 📱 Progressive Web App
+### Progressive Web App
 Installable PWA (`public/manifest.json`, service worker) with an offline page, install prompt, and Web Push subscriptions — registrar workflows keep working on flaky campus networks.
 
-### 🔎 ⌘K global search, notifications, bilingual UI
+### ⌘K global search, notifications, bilingual UI
 Command-K global search across students, subjects, templates, generated IDs, and audit trails; in-app notification inbox with optimistic “mark all read”; full **English/Filipino (`fil`)** internationalization (`messages/en.json`, `messages/fil.json`) via a header locale switcher.
 
-### 🤖 Responsible predictive analytics (CHED-aligned)
+### Responsible predictive analytics (CHED-aligned)
 One explainable model — `attrition-risk-v1`, a pure-TypeScript logistic regression — runs **entirely on institutional servers** (no external AI calls on student data), never retrains on live data, and every alert requires human review before reaching counselors. See [AI_COMPLIANCE.md](./AI_COMPLIANCE.md).
 
-### 🏢 Enterprise identity & integrations
+### Enterprise identity & integrations
 OIDC/SAML SSO with external identity providers, SCIM provisioning, federation with partner institutions, conditional access / device trust / step-up challenges, WebAuthn passkeys, LMS integration, SIEM forwarding, OLAP warehouse datasets, and a public OAI-PMH endpoint for the institutional repository (with DOI minting and ORCID).
 
-### 🗄️ Structural compliance
+### Structural compliance
 Retention classes with scheduled purge (`npm run retention`, `npm run verify-backups`), DSAR fulfilment workflows, CHED HEMIS report extracts, verifiable credentials, digitally signed documents, Sentry observability, and rate limiting (Upstash).
 
 ---

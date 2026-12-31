@@ -54,7 +54,7 @@ export function CreateUserForm({ departments, campuses }: { departments: Array<{
       const deptIds = departments.filter((d) => fd.get(`dept-${d.id}`) === "on").map((d) => d.id);
       await run("User created", async () => {
         const res = await createUser({
-          email: String(fd.get("email")), firstName: String(fd.get("firstName")), lastName: String(fd.get("lastName")),
+          email: String(fd.get("email")), username: String(fd.get("username") || "") || undefined, firstName: String(fd.get("firstName")), lastName: String(fd.get("lastName")),
           role: String(fd.get("role")), departmentIds: deptIds.length ? deptIds : undefined,
           campusId: str(fd, "campusId"), reason: String(fd.get("reason")),
         });
@@ -64,6 +64,7 @@ export function CreateUserForm({ departments, campuses }: { departments: Array<{
     }}>
       <p className="font-semibold sm:col-span-3">Create account</p>
       <label className="block space-y-1 text-sm">Email<Input name="email" type="email" required /></label>
+      <label className="block space-y-1 text-sm">Username (optional)<Input name="username" placeholder="e.g. j.dela.cruz" autoComplete="off" /></label>
       <label className="block space-y-1 text-sm">First name<Input name="firstName" required /></label>
       <label className="block space-y-1 text-sm">Last name<Input name="lastName" required /></label>
       <label className="block space-y-1 text-sm">Role<select name="role" className={selectCls} required value={role} onChange={(e) => setRole(e.target.value)}>

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Check } from "lucide-react";
 import { Suspense } from "react";
 import { getStudent } from "@/lib/sis/actions";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -83,7 +84,7 @@ async function EnrollmentTab({ studentRecordId }: { studentRecordId: string }) {
                             <span className="text-xs text-muted-foreground">unmapped</span>
                           ) : (
                             pos.map((po) => (
-                              <Badge key={po} variant={attained ? "default" : "secondary"}>{po}{attained ? " ✓" : ""}</Badge>
+                              <Badge key={po} variant={attained ? "default" : "secondary"}>{po}{attained ? <Check aria-hidden /> : null}</Badge>
                             ))
                           )}
                         </span>

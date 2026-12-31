@@ -25,9 +25,7 @@ async function ProtectedShell({ children }: { children: React.ReactNode }) {
       >
         Skip to content
       </a>
-      <AppShell user={user}>
-        <div id="main-content">{children}</div>
-      </AppShell>
+      <AppShell user={user}>{children}</AppShell>
     </>
   );
 }

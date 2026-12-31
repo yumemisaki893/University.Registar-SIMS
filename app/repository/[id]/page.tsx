@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { Badge } from "@/components/ui/badge";
 import { recordDownload } from "@/lib/research/repository";
@@ -14,7 +15,7 @@ async function PublicRepositoryItemPageContent({ params }: PageProps<"/repositor
   const visibleFiles = item.files.filter((f) => f.accessType !== "CLOSED_ACCESS" && (!f.embargoUntil || f.embargoUntil <= new Date()));
   return (
     <main className="mx-auto w-full max-w-4xl space-y-4 p-6">
-      <Link href="/repository" className="text-sm underline">← Repository search</Link>
+      <Link href="/repository" className="inline-flex min-h-11 items-center gap-1 text-sm underline"><ArrowLeft className="size-4" aria-hidden /> Repository search</Link>
       <h1 className="text-2xl font-semibold">{item.title}</h1>
       <p className="text-sm text-muted-foreground">{authors.map((a) => a.name).join("; ")}</p>
       <div className="flex flex-wrap gap-2">

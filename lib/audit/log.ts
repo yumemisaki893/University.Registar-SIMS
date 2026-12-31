@@ -20,6 +20,9 @@ export type AuditAction =
   | "id.generate"
   | "auth.login"
   | "auth.logout"
+  | "profile.update"
+  | "profile.photo.update"
+  | "profile.photo.remove"
   | "privacy.rectification.request"
   // Phase 2 additions (union extended beyond the Phase 1 list — see PHASE2_SIS.md):
   | "student.archive"
@@ -441,9 +444,11 @@ export type AuditAction =
   | "governance.user.password.reset" | "governance.user.password.set" | "governance.user.logout.force"
   | "governance.role.assign" | "governance.role.approval" | "governance.role.revoke"
   | "governance.scope.assign" | "governance.scope.revoke"
-  | "governance.college.create" | "governance.college.update" | "governance.college.deactivate" | "governance.college.head.assign"
+  | "governance.college.create" | "governance.college.update" | "governance.college.deactivate" | "governance.college.reactivate" | "governance.college.head.assign"
   | "governance.department.create" | "governance.program.create"
+  | "campus.deactivate" | "campus.reactivate" | "subject.deactivate" | "subject.reactivate"
   | "governance.program.campus.attach" | "governance.program.campus.detach"
+  | "governance.program.deactivate" | "governance.program.reactivate"
   | "governance.accesslimit.create" | "governance.accesslimit.override"
   | "governance.footprint.export" | "audit.read.export"
   // Phase 16 additions:

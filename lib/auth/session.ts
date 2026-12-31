@@ -7,6 +7,7 @@ export type CurrentUser = {
   id: string;
   userId: string;
   email: string | null;
+  username: string | null;
   name: string | null;
   image: string | null;
   role: Role;
@@ -27,6 +28,7 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
     id: user.id,
     userId: user.id,
     email: user.email ?? null,
+    username: user.username ?? null,
     name: user.name ?? null,
     image: user.image ?? null,
     role: user.role ?? "STUDENT",

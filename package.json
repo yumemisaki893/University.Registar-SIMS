@@ -13,6 +13,7 @@
     "db:deploy": "prisma migrate deploy",
     "db:studio": "prisma studio",
     "db:seed": "tsx prisma/seed.ts",
+    "db:reset": "prisma migrate reset --force && npm run db:seed",
     "retention": "NODE_OPTIONS=--conditions=react-server tsx scripts/retention.ts",
     "verify-backups": "NODE_OPTIONS=--conditions=react-server tsx scripts/verify-backups.ts"
   },

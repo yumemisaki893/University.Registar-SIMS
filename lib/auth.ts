@@ -4,19 +4,14 @@ import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { writeAudit } from "@/lib/audit/log";
+import { findUserByLoginIdentifier } from "@/lib/auth/lookup";
 import type { Role } from "@/generated/prisma/client";
 
-/** Accept a full email or a bare username (demo accounts, e.g. "admin" → "admin@registrar.local"). */
-export function normalizeLoginEmail(raw: string): string {
-  const v = raw.trim().toLowerCase();
-  if (!v) return v;
-  if (v.includes("@")) return v;
-  const domain = (process.env.AUTH_DEFAULT_EMAIL_DOMAIN ?? "registrar.local").trim().replace(/^@/, "");
-  return `${v}@${domain}`;
-}
-
 const credentialsSchema = z.object({
-  email: z.string().trim().min(1).transform(normalizeLoginEmail).refine((v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v), { message: "Enter a valid email or username." }),
+  email: z.string().trim().min(1).refine(
+    (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) || /^[a-z0-9][a-z0-9._-]{2,29}$/.test(v.replace(/^@/, "").toLowerCase()),
+    { message: "Enter a valid email or username." },
+  ),
   password: z.string().optional(),
   ssoToken: z.string().optional(),
 }).refine((v) => Boolean(v.password || v.ssoToken), { message: "password or ssoToken required" });
@@ -57,9 +52,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         if (!parsed.success) return null;
         const { email, password, ssoToken } = parsed.data;
 
-        let user: { id: string; email: string; name: string | null; role: Role; passwordHash: string | null; isActive?: boolean; tokenVersion?: number; passwordResetTokenHash?: string | null; passwordResetExpiresAt?: Date | null } | null = null;
+        let user: { id: string; email: string; username: string | null; image: string | null; name: string | null; role: Role; passwordHash: string | null; isActive?: boolean; tokenVersion?: number; passwordResetTokenHash?: string | null; passwordResetExpiresAt?: Date | null } | null = null;
         try {
-          user = await prisma.user.findUnique({ where: { email: email.toLowerCase() } });
+          user = await findUserByLoginIdentifier(email);
         } catch {
           return null; // DB unreachable — fail closed.
         }
@@ -78,7 +73,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           }
           await prisma.user.update({ where: { id: user.id }, data: { passwordResetTokenHash: null, passwordResetExpiresAt: null } }).catch(() => undefined);
           await writeAudit({ actorId: user.id, action: "auth.idp.signin", entityType: "User", entityId: user.id, actorRole: user.role, outcome: "SUCCESS" }).catch(() => undefined);
-          return { id: user.id, email: user.email, name: user.name, role: user.role };
+          return { id: user.id, email: user.email, name: user.name, image: user.image, username: user.username, role: user.role };
         }
         if (!user.passwordHash || !password) return null;
         const ok = await bcrypt.compare(password, user.passwordHash);
@@ -87,7 +82,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           return null;
         }
         await writeAudit({ actorId: user.id, action: "auth.login", entityType: "User", entityId: user.id, actorRole: user.role, outcome: "SUCCESS" }).catch(() => undefined);
-        return { id: user.id, email: user.email, name: user.name, role: user.role };
+        return { id: user.id, email: user.email, name: user.name, image: user.image, username: user.username, role: user.role };
       },
     }),
   ],
@@ -96,6 +91,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       if (user) {
         token.sub = user.id;
         token.role = user.role ?? "STUDENT";
+        token.username = user.username ?? null;
+        token.picture = user.image ?? token.picture ?? null;
         // Phase 15: tokenVersion for force-logout. Best-effort DB read.
         try {
           const dbUser = await prisma.user.findUnique({ where: { id: user.id }, select: { tokenVersion: true } });
@@ -117,6 +114,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       if (session.user) {
         session.user.id = token.sub ?? "";
         session.user.role = (token.role as Role) ?? "STUDENT";
+        session.user.username = (token.username as string | null) ?? null;
+        session.user.image = (token.picture as string | null) ?? session.user.image ?? null;
       }
       return session;
     },
@@ -139,4 +138,5 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
 
 // Re-exports for Phase 0 call sites; canonical implementations live in lib/auth/*.
 export { getCurrentUser } from "@/lib/auth/session";
+export { findUserByLoginIdentifier, normalizeLoginEmail } from "@/lib/auth/lookup";
 export { requireRole } from "@/lib/auth/guards";

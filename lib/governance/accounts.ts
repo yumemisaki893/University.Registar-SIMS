@@ -79,9 +79,14 @@ export async function createUser(input: unknown): Promise<ActionResult<{ id: str
       async (tx) => {
         const clash = await tx.user.findUnique({ where: { email: data.email.toLowerCase() }, select: { id: true } }).catch(() => null);
         if (clash) throw coded("EMAIL_TAKEN", 409, "A user with this email already exists.");
+        if (data.username) {
+          const nameClash = await tx.user.findUnique({ where: { username: data.username }, select: { id: true } }).catch(() => null);
+          if (nameClash) throw coded("USERNAME_TAKEN", 409, "That username is already taken.");
+        }
         const created = await tx.user.create({
           data: {
             email: data.email.toLowerCase(),
+            username: data.username ?? null,
             name,
             role: data.role as never,
             isActive: true,

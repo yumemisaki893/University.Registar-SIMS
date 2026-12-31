@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import { requireRole } from "@/lib/auth/guards";
 import { prisma } from "@/lib/prisma";
 import { searchAudit } from "@/lib/audit/explorer";
@@ -133,8 +134,8 @@ async function AuditExplorerPageContent({ searchParams }: PageProps<"/admin/audi
       </div>
 
       <div className="flex gap-2">
-        {result.page > 1 && <Link className="text-sm underline" href={pageLink(result.page - 1)}>← Previous</Link>}
-        {result.page < result.totalPages && <Link className="text-sm underline" href={pageLink(result.page + 1)}>Next →</Link>}
+        {result.page > 1 && <Link className="inline-flex min-h-11 items-center gap-1 text-sm underline" href={pageLink(result.page - 1)}><ArrowLeft className="size-4" aria-hidden /> Previous</Link>}
+        {result.page < result.totalPages && <Link className="inline-flex min-h-11 items-center gap-1 text-sm underline" href={pageLink(result.page + 1)}>Next <ArrowRight className="size-4" aria-hidden /></Link>}
       </div>
     </section>
   );

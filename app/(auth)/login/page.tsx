@@ -3,6 +3,9 @@ import { AuthError } from "next-auth";
 import { redirect } from "next/navigation";
 import { signIn } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Loader2 } from "lucide-react";
+import { LoginSubmitButton } from "./submit-button";
 
 async function loginAction(formData: FormData) {
   "use server";
@@ -29,39 +32,36 @@ async function LoginForm({ searchParams }: { searchParams: Promise<Record<string
         <p className="text-sm text-muted-foreground">University Registrar — authorized users only.</p>
       </div>
       {hasError && (
-        <p role="alert" className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
+        <p id="login-error" role="alert" className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
           Invalid email or password.
         </p>
       )}
-      <label className="block space-y-1 text-sm font-medium">
-        Email or username
-        <input
+      <div className="space-y-1">
+        <label htmlFor="login-email" className="block text-sm font-medium">Email or username</label>
+        <Input
+          id="login-email"
           name="email"
           type="text"
           required
           autoComplete="username"
           placeholder="admin@registrar.local or admin"
-          className="h-9 w-full rounded-md border bg-background px-3 text-sm"
+          aria-invalid={hasError || undefined}
+          aria-describedby={hasError ? "login-error" : undefined}
         />
-      </label>
-      <label className="block space-y-1 text-sm font-medium">
-        Password
-        <input
+      </div>
+      <div className="space-y-1">
+        <label htmlFor="login-password" className="block text-sm font-medium">Password</label>
+        <Input
+          id="login-password"
           name="password"
           type="password"
           required
           autoComplete="current-password"
-          className="h-9 w-full rounded-md border bg-background px-3 text-sm"
+          aria-invalid={hasError || undefined}
+          aria-describedby={hasError ? "login-error" : undefined}
         />
-      </label>
-      <Button type="submit" className="w-full">
-        Sign in
-      </Button>
-      <p className="text-xs text-muted-foreground">
-        Local demo accounts — full email or just the username before <code>@registrar.local</code>:
-        <br />Admin: <code>admin</code> / <code>Admin123!</code> · Registrar: <code>registrar</code> / <code>Registrar123!</code>
-        <br />Student: <code>student</code> / <code>Student123!</code> · Faculty: <code>faculty</code> / <code>Faculty123!</code>
-      </p>
+      </div>
+      <LoginSubmitButton />
     </form>
   );
 }
@@ -90,7 +90,7 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
     <main className="flex min-h-screen items-center justify-center p-4">
       <div className="w-full max-w-sm space-y-4">
-        <Suspense fallback={<p className="text-sm text-muted-foreground">Loading sign-in…</p>}>
+        <Suspense fallback={<p role="status" className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="size-4 animate-spin" aria-hidden /> Loading sign-in…</p>}>
           <LoginForm searchParams={searchParams} />
         </Suspense>
         <Suspense fallback={null}>

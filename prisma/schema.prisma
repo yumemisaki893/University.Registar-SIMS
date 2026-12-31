@@ -75,7 +75,15 @@ enum EnrollmentStatus {
 model User {
   id                         String                       @id @default(cuid())
   email                      String                       @unique
+  // Optional sign-in username (unique, lowercase); login accepts username or email.
+  username                   String?                      @unique
   name                       String?
+  // Profile picture URL (Vercel Blob), surfaced on the session as user.image.
+  image                      String?
+  // Profile manager data: [{label, number}] / [{label, email}] / [{platform, url}]
+  contactNumbersJson         Json?
+  secondaryEmailsJson        Json?
+  socialAccountsJson         Json?
   role                       Role                         @default(STUDENT)
   // bcrypt hash for credentials sign-in; null for OAuth-only users.
   passwordHash               String?

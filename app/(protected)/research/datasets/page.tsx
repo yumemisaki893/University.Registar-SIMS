@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import { requireRole } from "@/lib/auth/guards";
 import { prisma } from "@/lib/prisma";
 import { Badge } from "@/components/ui/badge";
@@ -75,8 +76,8 @@ async function DatasetsPageContent({ searchParams }: PageProps<"/research/datase
             {previewRows.length === 0 && <p className="p-3 text-sm text-muted-foreground">No rows.</p>}
           </div>
           <div className="flex gap-2 text-sm">
-            {page > 1 && <Link className="underline" href={`/research/datasets?preview=${previewView}&page=${page - 1}`}>← Prev</Link>}
-            {(page * 100) < previewTotal && <Link className="underline" href={`/research/datasets?preview=${previewView}&page=${page + 1}`}>Next →</Link>}
+            {page > 1 && <Link className="inline-flex min-h-11 items-center gap-1 underline" href={`/research/datasets?preview=${previewView}&page=${page - 1}`}><ArrowLeft className="size-4" aria-hidden /> Prev</Link>}
+            {(page * 100) < previewTotal && <Link className="inline-flex min-h-11 items-center gap-1 underline" href={`/research/datasets?preview=${previewView}&page=${page + 1}`}>Next <ArrowRight className="size-4" aria-hidden /></Link>}
           </div>
         </div>
       )}

@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 export function LocaleSwitcher() {
   const router = useRouter();
   const [locale, setLocale] = useState(() => (typeof document !== "undefined" && document.cookie.includes("NEXT_LOCALE=fil") ? "fil" : "en"));
-  const selectCls = "h-9 rounded-md border border-input bg-transparent px-2 text-sm";
+  const selectCls = "h-10 rounded-md border border-input bg-background px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
   return (
     <label className="inline-flex items-center gap-1 text-sm">
       <span className="sr-only">Language</span>

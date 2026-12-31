@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 import { requireUser } from "@/lib/auth/guards";
 import { prisma } from "@/lib/prisma";
 import { Badge } from "@/components/ui/badge";
@@ -79,7 +80,7 @@ async function MyAssessmentPageContent({ params }: PageProps<"/my-finances/[asse
           {a.payments.length === 0 && <li className="text-muted-foreground">No payments yet.</li>}
         </ul>
       </div>
-      <Link className="text-sm underline print:hidden" href="/my-finances">← All finances</Link>
+      <Link className="inline-flex min-h-11 items-center gap-1 text-sm underline print:hidden" href="/my-finances"><ArrowLeft className="size-4" aria-hidden /> All finances</Link>
     </section>
   );
 }

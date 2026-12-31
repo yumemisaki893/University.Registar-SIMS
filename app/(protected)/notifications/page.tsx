@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import { requireUser } from "@/lib/auth/guards";
 import { listNotifications } from "@/lib/notifications/actions";
 import { Badge } from "@/components/ui/badge";
@@ -39,8 +40,8 @@ async function NotificationsPageContent({ searchParams }: PageProps<"/notificati
         {result.rows.length === 0 && <p className="text-sm text-muted-foreground">No notifications.</p>}
       </div>
       <div className="flex gap-2 text-sm">
-        {page > 1 && <Link className="underline" href={`/notifications?page=${page - 1}${unreadOnly ? "&unread=1" : ""}`}>← Previous</Link>}
-        {page < result.totalPages && <Link className="underline" href={`/notifications?page=${page + 1}${unreadOnly ? "&unread=1" : ""}`}>Next →</Link>}
+        {page > 1 && <Link className="inline-flex min-h-11 items-center gap-1 underline" href={`/notifications?page=${page - 1}${unreadOnly ? "&unread=1" : ""}`}><ArrowLeft className="size-4" aria-hidden /> Previous</Link>}
+        {page < result.totalPages && <Link className="inline-flex min-h-11 items-center gap-1 underline" href={`/notifications?page=${page + 1}${unreadOnly ? "&unread=1" : ""}`}>Next <ArrowRight className="size-4" aria-hidden /></Link>}
       </div>
     </section>
   );

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { optionalUsernameSchema } from "@/lib/auth/username";
 
 export const ALL_ROLES = [
   "ADMIN", "SENIOR_ADMIN", "REGISTRAR", "STUDENT", "FACULTY", "DEAN", "FINANCE", "LIBRARY", "PARENT", "COUNSELOR",
@@ -12,6 +13,7 @@ export const ALL_ROLES = [
 
 export const createUserSchema = z.object({
   email: z.email(),
+  username: optionalUsernameSchema,
   firstName: z.string().trim().min(1),
   lastName: z.string().trim().min(1),
   role: z.enum(ALL_ROLES),

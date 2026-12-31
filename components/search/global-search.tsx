@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Search } from "lucide-react";
+import { Loader2, Search, SearchX } from "lucide-react";
 import { searchGlobal, type GlobalSearchResult } from "@/lib/search/actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,7 +15,15 @@ export function GlobalSearch() {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
   const [results, setResults] = useState<GlobalSearchResult>(EMPTY);
+  const [searchedFor, setSearchedFor] = useState("");
+  const loading = open && q.trim().length >= 2 && searchedFor !== q.trim();
   const inputRef = useRef<HTMLInputElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+
+  const close = () => {
+    setOpen(false);
+    triggerRef.current?.focus();
+  };
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -23,7 +31,7 @@ export function GlobalSearch() {
         e.preventDefault();
         setOpen(true);
       }
-      if (e.key === "Escape") setOpen(false);
+      if (e.key === "Escape") close();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -36,8 +44,13 @@ export function GlobalSearch() {
   useEffect(() => {
     if (!open) return;
     const t = setTimeout(async () => {
-      if (q.trim().length < 2) return setResults(EMPTY);
+      if (q.trim().length < 2) {
+        setResults(EMPTY);
+        setSearchedFor("");
+        return;
+      }
       setResults(await searchGlobal(q));
+      setSearchedFor(q.trim());
     }, 300);
     return () => clearTimeout(t);
   }, [q, open]);
@@ -52,16 +65,16 @@ export function GlobalSearch() {
 
   return (
     <>
-      <Button variant="outline" size="sm" className="gap-2 text-muted-foreground" onClick={() => setOpen(true)} aria-label="Global search (Command K)">
-        <Search className="size-4" aria-hidden />
+      <Button ref={triggerRef} variant="outline" size="sm" className="h-10 gap-2 text-muted-foreground" onClick={() => setOpen(true)} aria-label="Global search (Command K)" aria-expanded={open} aria-haspopup="dialog">
+        <Search aria-hidden />
         <span className="hidden md:inline">Search…</span>
         <kbd className="hidden rounded border px-1 text-[10px] md:inline">⌘K</kbd>
       </Button>
       {open && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/40 p-4 pt-24" role="dialog" aria-modal="true" aria-label="Global search" onClick={() => setOpen(false)}>
+        <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/40 p-4 pt-24" role="dialog" aria-modal="true" aria-label="Global search" onClick={close}>
           <div className="w-full max-w-lg rounded-lg border bg-popover p-3 shadow-lg" onClick={(e) => e.stopPropagation()}>
             <Input ref={inputRef} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search students, subjects, templates, IDs, audit…" aria-label="Search" />
-            <div className="mt-2 max-h-80 space-y-2 overflow-auto">
+            <div className="mt-2 max-h-80 space-y-2 overflow-auto" aria-live="polite">
               {groups.map((g) =>
                 g.items.length > 0 ? (
                   <div key={g.title}>
@@ -71,7 +84,7 @@ export function GlobalSearch() {
                         <li key={item.id}>
                           <Link
                             href={item.href}
-                            className="block rounded px-2 py-1 text-sm hover:bg-accent"
+                            className="flex min-h-11 items-center rounded-md px-2 py-2 text-sm hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                             onClick={() => {
                               setOpen(false);
                               router.refresh();
@@ -85,8 +98,15 @@ export function GlobalSearch() {
                   </div>
                 ) : null,
               )}
-              {q.trim().length >= 2 && groups.every((g) => g.items.length === 0) && (
-                <p className="px-1 py-2 text-sm text-muted-foreground">No results.</p>
+              {loading && (
+                <p className="flex items-center gap-2 px-1 py-2 text-sm text-muted-foreground" role="status">
+                  <Loader2 className="size-4 animate-spin" aria-hidden /> Searching…
+                </p>
+              )}
+              {!loading && q.trim().length >= 2 && groups.every((g) => g.items.length === 0) && (
+                <p className="flex items-center gap-2 px-1 py-2 text-sm text-muted-foreground">
+                  <SearchX className="size-4 shrink-0" aria-hidden /> No results for “{q.trim()}”.
+                </p>
               )}
             </div>
             <p className="mt-2 text-right text-xs text-muted-foreground">Esc to close</p>

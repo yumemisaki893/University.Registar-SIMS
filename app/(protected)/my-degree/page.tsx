@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { Check } from "lucide-react";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth/guards";
 import { prisma } from "@/lib/prisma";
@@ -50,7 +51,7 @@ async function MyDegreeContent({ searchParams }: { searchParams: Promise<Record<
   const canApply = audit.status === "READY_FOR_GRADUATION" && !activeApp && activeTerm && !whatIfCurriculumId;
 
   const stateBadge = (state: string) =>
-    state === "SATISFIED" ? <Badge>✓ satisfied</Badge> : state === "PARTIAL" ? <Badge variant="secondary">partial</Badge> : <Badge variant="destructive">unmet</Badge>;
+    state === "SATISFIED" ? <Badge><Check aria-hidden /> satisfied</Badge> : state === "PARTIAL" ? <Badge variant="secondary">partial</Badge> : <Badge variant="destructive">unmet</Badge>;
 
   return (
     <section className="space-y-4">

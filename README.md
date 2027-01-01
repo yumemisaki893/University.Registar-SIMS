@@ -101,8 +101,6 @@ Retention classes with scheduled purge (`npm run retention`, `npm run verify-bac
   </tr>
   <tr>
     <td width="50%">
-      <strong>Portrait mockup (54 × 86 mm)</strong> — portrait ID sizes with the same blank-line layout, auto-fitted in the 3D viewer<br>
-      <img src="docs/screenshots/id-generator-portrait.png" alt="Portrait 54 by 86 millimeter mockup ID card in the 3D generator">
     </td>
     <td width="50%">
       <strong>ICT Appearance</strong> — logo upload beside a customizable wordmark (with uploaded brand font), six color-wheel pickers (primary, accent, sidebar bg/text, top-bar bg/text), separate login/app/sidebar/top-bar background uploads, and a live system preview — ICT-only<br>

@@ -53,8 +53,8 @@ Once enrollment is done, the system generates **multiple conflict-free schedule 
 ### Progressive Web App
 Installable PWA (`public/manifest.json`, service worker) with an offline page, install prompt, and Web Push subscriptions — registrar workflows keep working on flaky campus networks.
 
-### ⌘K global search, notifications, bilingual UI
-Command-K global search across students, subjects, templates, generated IDs, and audit trails; in-app notification inbox with optimistic “mark all read”; full **English/Filipino (`fil`)** internationalization (`messages/en.json`, `messages/fil.json`) via a header locale switcher — all 124 sidebar destinations plus header, account menu, and skip-link strings are translated, `<html lang>` tracks the active locale, and client components are covered by `NextIntlClientProvider`.
+### ⌘K global search, notifications
+Command-K global search across students, subjects, templates, generated IDs, and audit trails; in-app notification inbox with optimistic “mark all read”.
 
 ### ICT-managed appearance — login & app backgrounds, color-wheel theme
 ICT staff (`ICT_ADMIN` / `ICT_SENIOR` / `SENIOR_ADMIN`) customize the look from **ICT → Appearance**: upload a **logo** shown beside a **customizable wordmark text** (with an optional **uploaded brand font** applied to it), upload **separate background images** for the login page (before sign-in), the app content area, the sidebar, and the top bar (all under readability overlays), and pick **six theme colors with a color-picker wheel** (Primary, Accent, Sidebar background/text, Top-bar background/text — or hex entry + presets) that drive buttons, sidebar highlights, hover surfaces, and focus rings system-wide. A live **system preview** (sidebar + top bar + content) sits beside the login preview so ICT sees the after-sign-in chrome exactly as students will. Settings live in a singleton `SystemSettings` record, are audited, and can be reset to the built-in theme in one click. With no Blob token configured (local template), background uploads fall back to inline storage so the feature works out of the box.
@@ -103,12 +103,6 @@ Retention classes with scheduled purge (`npm run retention`, `npm run verify-bac
     <td colspan="2">
       <strong>Schedule options — Registrar chooses</strong> — after enrollment, multiple conflict-free schedules (REGULAR and IRREGULAR loads) generated for the student; Registrar/ICT staff pick the final one<br>
       <img src="docs/screenshots/schedule-options.png" alt="Schedule options panel with Regular and Irregular schedule cards and Choose this schedule buttons for the Registrar">
-    </td>
-  </tr>
-  <tr>
-    <td colspan="2">
-      <strong>Filipino (FIL) interface</strong> — full sidebar, header, and account-menu translation with the EN/FIL switcher; <code>&lt;html lang&gt;</code> tracks the locale<br>
-      <img src="docs/screenshots/filipino-dashboard.png" alt="Dashboard in Filipino showing translated sidebar labels such as Mga Mag-aaral and Pagpapatala">
     </td>
   </tr>
   <tr>
@@ -276,7 +270,7 @@ lib/                      Server logic — one folder per domain
   enterprise/ identity/   SSO, SCIM, federation, devices, step-up
 workers/                  PSD parsing Web Worker
 prisma/                   Schema (248 models), 26 migrations, bootstrap-only seed
-messages/                 en.json / fil.json (i18n)
+messages/                 en.json (i18n)
 public/                   PWA manifest + service worker, icons
 scripts/                  Retention, backup verification, model training, backfills
 ```

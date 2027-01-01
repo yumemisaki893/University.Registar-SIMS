@@ -14,7 +14,7 @@ export function CampusSwitcher({ campuses, activeCampusId }: { campuses: { id: s
       <span className="sr-only">Campus</span>
       <select
         aria-label="Active campus"
-        className="h-10 rounded-md border border-input bg-background px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="h-10 rounded-md border border-input bg-background px-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         value={activeCampusId ?? campuses[0]!.id}
         disabled={busy}
         onChange={async (e) => {

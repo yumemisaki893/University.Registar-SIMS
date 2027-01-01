@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSidebar, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "@/components/ui/sidebar";
-import { AlertTriangle, Archive, ArchiveRestore, Armchair, Award, BadgeCheck, BarChart3, BedDouble, BedSingle, BookCopy, BookMarked, BookOpen, BookOpenCheck, BookOpenText, Bookmark, Brain, Briefcase, BriefcaseBusiness, Bug, Building, Building2, CalendarClock, CalendarDays, Certificate, CheckCircle2, CircleUser, CircleUserRound, ClipboardCheck, ClipboardList, ClipboardPen, Code2, Coins, Copyright, Cpu, Database, DoorOpen, Dumbbell, Factory, FileBarChart, FileCheck, FileSearch, FileText, FileWarning, Fingerprint, Flag, FlaskConical, Folder, FolderKanban, FolderOpen, Footprints, Gauge, GitBranch, Globe, GraduationCap, HandMetal, Handshake, Heart, HeartHandshake, HeartPulse, Home, Hourglass, IdCard, KeyRound, Landmark, Languages, Laptop, LayoutDashboard, LayoutGrid, LayoutTemplate, Library, LibraryBig, LifeBuoy, Lightbulb, LineChart, ListChecks, Lock, MailOpen, Medal, Megaphone, MessagesSquare, Monitor, MonitorSmartphone, Network, NotebookPen, PanelTop, PenLine, PenTool, PersonStanding, PieChart, Presentation, Printer, QrCode, Receipt, RefreshCcw, RefreshCw, Repeat, Repeat2, Scale, ScanFace, School, Scroll, ScrollText, Search, Send, Settings, Shapes, ShieldAlert, ShieldCheck, SlidersHorizontal, Sparkles, Sprout, Stamp, Star, Stethoscope, Table, TrendingUp, Trophy, UserCheck, UserCog, UserPlus, UserRound, Users, UsersRound, Wallet, type LucideIcon } from "lucide-react";
+import { AlertTriangle, Archive, ArchiveRestore, Armchair, Award, BadgeCheck, BarChart3, BedDouble, BedSingle, BookCopy, BookMarked, BookOpen, BookOpenCheck, BookOpenText, Bookmark, Brain, Briefcase, BriefcaseBusiness, Bug, Building, Building2, CalendarClock, CalendarDays, Certificate, CheckCircle2, CircleUser, CircleUserRound, ClipboardCheck, ClipboardList, ClipboardPen, Code2, Coins, Copyright, Cpu, Database, DoorOpen, Dumbbell, Factory, FileBarChart, FileCheck, FileSearch, FileText, FileWarning, Fingerprint, Flag, FlaskConical, Folder, FolderKanban, FolderOpen, Footprints, Gauge, GitBranch, Globe, GraduationCap, HandMetal, Handshake, Heart, HeartHandshake, HeartPulse, Home, Hourglass, IdCard, KeyRound, Landmark, Languages, Laptop, LayoutDashboard, LayoutGrid, LayoutTemplate, Library, LibraryBig, LifeBuoy, Lightbulb, LineChart, ListChecks, Lock, MailOpen, Medal, Megaphone, MessagesSquare, Monitor, MonitorSmartphone, Network, NotebookPen, Palette, PanelTop, PenLine, PenTool, PersonStanding, PieChart, Presentation, Printer, QrCode, Receipt, RefreshCcw, RefreshCw, Repeat, Repeat2, Scale, ScanFace, School, Scroll, ScrollText, Search, Send, Settings, Shapes, ShieldAlert, ShieldCheck, SlidersHorizontal, Sparkles, Sprout, Stamp, Star, Stethoscope, Table, TrendingUp, Trophy, UserCheck, UserCog, UserPlus, UserRound, Users, UsersRound, Wallet, type LucideIcon } from "lucide-react";
 
 // Icons are mapped client-side by name: function components cannot be
 // passed from a Server Component into a Client Component. This registry
@@ -94,6 +94,7 @@ const ICONS: Record<string, LucideIcon> = {
   MonitorSmartphone,
   Network,
   NotebookPen,
+  Palette,
   PanelTop,
   PenLine,
   PenTool,

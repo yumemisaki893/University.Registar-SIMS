@@ -1,6 +1,6 @@
 # University Registrar — Student Information Management System
 
-A full-lifecycle registrar platform for Philippine higher education institutions: **290 pages, 247 Prisma models, and 39 roles** covering admissions to alumni under one governance, audit, and compliance layer — headlined by a **PSD-to-Three.js 3D ID card generator** you can rotate, flip, and print. Built on the Vercel flagship stack (Next.js 16, React 19, Prisma 7, Tailwind CSS v4), designed for CHED compliance and Philippine Data Privacy Act (RA 10173) alignment.
+A full-lifecycle registrar platform for Philippine higher education institutions: **291 pages, 248 Prisma models, and 39 roles** covering admissions to alumni under one governance, audit, and compliance layer — headlined by a **PSD-to-Three.js 3D ID card generator** you can rotate, flip, and print. Built on the Vercel flagship stack (Next.js 16, React 19, Prisma 7, Tailwind CSS v4), designed for CHED compliance and Philippine Data Privacy Act (RA 10173) alignment.
 
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https://github.com/yumemisaki893-ship-it/University.Registar-SIMS&env=DATABASE_URL,AUTH_SECRET,NEXTAUTH_URL,BLOB_READ_WRITE_TOKEN)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
@@ -34,7 +34,7 @@ A full-lifecycle registrar platform for Philippine higher education institutions
 ### PSD-to-Three.js 3D ID Card Generator
 Administrators upload a `.psd` ID mockup, map its layers to student fields, and the system composites **real student data** onto a live, rotatable, flip-able Three.js card (`components/id/IdCard3D.tsx`). PSD parsing runs in a Web Worker (`workers/psd.worker.ts`, `ag-psd` + OffscreenCanvas) so serverless functions stay lean. Exports print-ready flat PNGs and shareable 3D snapshots; the same pipeline powers transcript/diploma/certificate generation with multi-page and table handling. Public QR verification tokens let anyone verify a credential at `/verify/[sid]` — with a built-in camera scanner at `/verify/scan`.
 
-No PSD on hand? A **built-in blank mockup template** (`lib/id/mockup.ts`) renders a credit-card-size ID — exactly **86 × 54 mm (3.375 × 2.125 in)**, 1032 × 648 px — with a sample holder (Juan Dela Cruz) and blank lines for university name and student number, usable immediately as the default preview and exportable as flat PNGs. Official issuance is **ICT-only** (`ICT_ADMIN` / `ICT_SENIOR` / `SENIOR_ADMIN`, enforced in both UI and server actions); students see only their card — no template picker, no generation controls.
+No PSD on hand? A **built-in blank mockup template** (`lib/id/mockup.ts`) renders an ID at true physical size in three variants — **landscape 86 × 54 mm** (1032 × 648 px), **portrait 54 × 86 mm** (648 × 1032 px), and **portrait 2 × 3 in** (610 × 914 px) — with a sample holder (Juan Dela Cruz) and blank lines for university name and student number, usable immediately as the default preview and exportable as flat PNGs. The 3D camera auto-fits tall portrait cards, and PSD templates keep whatever size they were authored at. Official issuance is **ICT-only** (`ICT_ADMIN` / `ICT_SENIOR` / `SENIOR_ADMIN`, enforced in both UI and server actions); students see only their card — no template picker, no generation controls.
 
 ### Governance-first RBAC — 39 roles, hard scope boundaries
 Department- and campus-scoped access is enforced **server-side on every Server Action**, never just in the UI. Roles range from `STUDENT` and `PARENT` to `DEPARTMENT_REGISTRAR`, `ICT_ADMIN` (technical, separation-of-duties enforced), `SENIOR_ADMIN`, `REGISTRAR_DIRECTOR`, and read-only `OBSERVER` — each with its own navigation surface (correct Lucide icon per destination) and footprint visibility rules.
@@ -54,7 +54,10 @@ Once enrollment is done, the system generates **multiple conflict-free schedule 
 Installable PWA (`public/manifest.json`, service worker) with an offline page, install prompt, and Web Push subscriptions — registrar workflows keep working on flaky campus networks.
 
 ### ⌘K global search, notifications, bilingual UI
-Command-K global search across students, subjects, templates, generated IDs, and audit trails; in-app notification inbox with optimistic “mark all read”; full **English/Filipino (`fil`)** internationalization (`messages/en.json`, `messages/fil.json`) via a header locale switcher.
+Command-K global search across students, subjects, templates, generated IDs, and audit trails; in-app notification inbox with optimistic “mark all read”; full **English/Filipino (`fil`)** internationalization (`messages/en.json`, `messages/fil.json`) via a header locale switcher — all 124 sidebar destinations plus header, account menu, and skip-link strings are translated, `<html lang>` tracks the active locale, and client components are covered by `NextIntlClientProvider`.
+
+### ICT-managed appearance — login & app backgrounds, color-wheel theme
+ICT staff (`ICT_ADMIN` / `ICT_SENIOR` / `SENIOR_ADMIN`) customize the look from **ICT → Appearance**: upload a **login page background** (before sign-in) and a **separate app background** (after sign-in, shown behind the content under a translucent overlay so cards stay readable), and pick **Primary/Accent theme colors with a color-picker wheel** (or hex entry + presets) that drive buttons, sidebar highlights, hover surfaces, and focus rings system-wide. Settings live in a singleton `SystemSettings` record, are audited, and can be reset to the built-in theme in one click. With no Blob token configured (local template), background uploads fall back to inline storage so the feature works out of the box.
 
 ### Responsible predictive analytics (CHED-aligned)
 One explainable model — `attrition-risk-v1`, a pure-TypeScript logistic regression — runs **entirely on institutional servers** (no external AI calls on student data), never retrains on live data, and every alert requires human review before reaching counselors. See [AI_COMPLIANCE.md](./AI_COMPLIANCE.md).
@@ -88,6 +91,28 @@ Retention classes with scheduled purge (`npm run retention`, `npm run verify-bac
   </tr>
   <tr>
     <td width="50%">
+      <strong>Portrait mockup (54 × 86 mm)</strong> — portrait ID sizes with the same blank-line layout, auto-fitted in the 3D viewer<br>
+      <img src="docs/screenshots/id-generator-portrait.png" alt="Portrait 54 by 86 millimeter mockup ID card in the 3D generator">
+    </td>
+    <td width="50%">
+      <strong>ICT Appearance</strong> — color-wheel theme picker plus separate login (before sign-in) and app (after sign-in) background uploads, ICT-only<br>
+      <img src="docs/screenshots/appearance.png" alt="ICT Appearance page with color wheel pickers and login and app background uploads">
+    </td>
+  </tr>
+  <tr>
+    <td colspan="2">
+      <strong>Schedule options — Registrar chooses</strong> — after enrollment, multiple conflict-free schedules (REGULAR and IRREGULAR loads) generated for the student; Registrar/ICT staff pick the final one<br>
+      <img src="docs/screenshots/schedule-options.png" alt="Schedule options panel with Regular and Irregular schedule cards and Choose this schedule buttons for the Registrar">
+    </td>
+  </tr>
+  <tr>
+    <td colspan="2">
+      <strong>Filipino (FIL) interface</strong> — full sidebar, header, and account-menu translation with the EN/FIL switcher; <code>&lt;html lang&gt;</code> tracks the locale<br>
+      <img src="docs/screenshots/filipino-dashboard.png" alt="Dashboard in Filipino showing translated sidebar labels such as Mga Mag-aaral and Pagpapatala">
+    </td>
+  </tr>
+  <tr>
+    <td width="50%">
       <strong>Profile manager</strong> — username, profile picture, contact numbers, email addresses, social accounts<br>
       <img src="docs/screenshots/profile-manager.png" alt="Profile manager with username, profile picture, contact numbers and email addresses sections">
     </td>
@@ -114,7 +139,7 @@ Retention classes with scheduled purge (`npm run retention`, `npm run verify-bac
 | **Health, Dormitory, Athletics, Orgs, Career** | Consultations, housing, teams & facilities, organizations, OJT placements, job postings & placements |
 | **Graduate Studies & CE** | Grad programs & advising, continuing education/CPD, PRC licensure, board-review, ETEEAP |
 | **Research & Extension** | Grants, IRB ethics review, repository with DOI/OAI-PMH, IP portfolio, extension programs, policy register |
-| **Governance & ICT** | College/department/program structure, role assignments & approvals, identity providers, access limits, SIEM, device/hardware |
+| **Governance & ICT** | College/department/program structure, role assignments & approvals, identity providers, access limits, SIEM, device/hardware, appearance (login/app backgrounds + color-wheel theme) |
 | **Executive** | Institution-wide dashboards, predictive analytics runs, accreditation (QA) evidence library |
 
 Self-service surfaces exist for every persona: `my-*` routes for students (degree, finances, documents, credentials, health, library, orgs, athletics, OJT, IRB, IP, CE/CPD, footprint), plus faculty, parent, employer, and alumni portals.
@@ -125,7 +150,7 @@ Self-service surfaces exist for every persona: `my-*` routes for students (degre
 
 1. **Footprints are structural** — audited mutations and read-access logs are written by the data layer, not remembered by feature code.
 2. **Scope is a hard boundary** — department/campus checks run in Server Actions; the client is presentation only.
-3. **Compliance is modeled, not bolted on** — retention, DSAR, CHED extracts, credentials, and signatures live in the schema (247 models, 24 migrations).
+3. **Compliance is modeled, not bolted on** — retention, DSAR, CHED extracts, credentials, and signatures live in the schema (248 models, 26 migrations).
 4. **Compositing is client-side** — PSD parsing and 3D rendering happen in the browser; the server stays thin.
 5. **No external AI on student data** — predictions are local, explainable, and human-reviewed (see [AI_COMPLIANCE.md](./AI_COMPLIANCE.md)).
 
@@ -231,7 +256,7 @@ Regenerate the Prisma client after any schema change (`npm run db:generate`) **a
 ## Project Structure
 
 ```
-app/                      Next.js App Router (290 pages)
+app/                      Next.js App Router (291 pages)
   (auth)/                 Login (email or username), reset, step-up, SSO callbacks
   (protected)/            Authenticated surfaces per persona (my-*, faculty, admin, ict…)
   apply/                  Public admissions application portal
@@ -250,7 +275,7 @@ lib/                      Server logic — one folder per domain
   sis/ enrollment/ …      Domain actions (40+ action modules)
   enterprise/ identity/   SSO, SCIM, federation, devices, step-up
 workers/                  PSD parsing Web Worker
-prisma/                   Schema (247 models), 24 migrations, bootstrap-only seed
+prisma/                   Schema (248 models), 26 migrations, bootstrap-only seed
 messages/                 en.json / fil.json (i18n)
 public/                   PWA manifest + service worker, icons
 scripts/                  Retention, backup verification, model training, backfills

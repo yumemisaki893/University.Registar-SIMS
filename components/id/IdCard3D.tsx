@@ -1,7 +1,7 @@
 "use client";
 
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef } from "react";
-import { Canvas, useFrame, type ThreeEvent } from "@react-three/fiber";
+import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { ContactShadows, OrbitControls } from "@react-three/drei";
 import * as THREE from "three";
 import type { CardGeometry } from "@/lib/id/types";
@@ -86,10 +86,19 @@ function CardMesh({ frontCanvas, backCanvas, geometry, autoRotate, flipped, onFl
     };
   }, [extrude, shape]);
 
-  // Flip easing + optional slow auto-rotate until first interaction.
+  // Re-enabling Auto-rotate resumes spinning even after a manual drag flipped the latch.
+  useEffect(() => {
+    if (autoRotate) interacted.current = false;
+  }, [autoRotate]);
+
+  // Auto-rotate spins freely; otherwise ease toward the flipped/unflipped angle.
   useFrame((_, delta) => {
     const g = group.current;
     if (!g) return;
+    if (autoRotate && !interacted.current) {
+      g.rotation.y += delta * 0.5;
+      return;
+    }
     const target = flipped ? Math.PI : 0;
     const current = ((g.rotation.y % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
     const normalizedTarget = ((target % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
@@ -97,10 +106,6 @@ function CardMesh({ frontCanvas, backCanvas, geometry, autoRotate, flipped, onFl
     if (diff > Math.PI) diff -= Math.PI * 2;
     if (diff < -Math.PI) diff += Math.PI * 2;
     g.rotation.y += diff * Math.min(1, delta * 6);
-    if (autoRotate && !interacted.current && Math.abs(diff) < 0.01) {
-      g.rotation.y += delta * 0.35;
-    }
-    void current;
   });
 
   const onPointerDown = () => {
@@ -158,6 +163,22 @@ function CardMesh({ frontCanvas, backCanvas, geometry, autoRotate, flipped, onFl
   );
 }
 
+/** Pulls the camera back so portrait (tall) cards fit the frame like landscape ones. */
+function FitCamera({ aspect }: { aspect: number }) {
+  const camera = useThree((s) => s.camera);
+  const size = useThree((s) => s.size);
+  useEffect(() => {
+    const fov = (35 * Math.PI) / 180;
+    const cardH = 3.2 * aspect;
+    const fitH = cardH / 2 / Math.tan(fov / 2);
+    const fitW = 3.2 / 2 / Math.tan(fov / 2) / Math.max(0.5, size.width / Math.max(1, size.height));
+    const dist = Math.max(6, Math.max(fitH, fitW) * 1.3);
+    camera.position.set(0, 0, dist);
+    camera.updateProjectionMatrix();
+  }, [aspect, camera, size.width, size.height]);
+  return null;
+}
+
 export const IdCard3D = forwardRef<IdCard3DHandle, Props>(function IdCard3D(props, ref) {
   const canvasWrapRef = useRef<HTMLDivElement>(null);
   const glRef = useRef<THREE.WebGLRenderer | null>(null);
@@ -190,13 +211,14 @@ export const IdCard3D = forwardRef<IdCard3DHandle, Props>(function IdCard3D(prop
         {/* Studio lighting (plain lights only). drei's <Environment> portal
             mode goes through fiber's createPortal/Gate, whose conditional
             React.use() trips React 19's conditional-use-of-use warning. */}
+        <FitCamera aspect={props.geometry.heightPx / Math.max(1, props.geometry.widthPx)} />
         <ambientLight intensity={0.4} />
         <directionalLight position={[4, 6, 6]} intensity={1.6} />
         <directionalLight position={[-6, 2, 4]} intensity={0.7} />
         <directionalLight position={[0, 3, -6]} intensity={0.9} />
         <pointLight position={[0, -4, 4]} intensity={0.4} />
         <CardMesh {...props} />
-        <ContactShadows position={[0, -1.3, 0]} opacity={0.35} blur={2.5} far={3} />
+        <ContactShadows position={[0, (-3.2 * (props.geometry.heightPx / Math.max(1, props.geometry.widthPx))) / 2 - 0.3, 0]} opacity={0.35} blur={2.5} far={3} />
         <OrbitControls
           makeDefault
           enablePan={false}

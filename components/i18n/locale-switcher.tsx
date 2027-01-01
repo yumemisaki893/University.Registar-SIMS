@@ -12,7 +12,7 @@ export function LocaleSwitcher({ initialLocale }: { initialLocale?: string }) {
         ? "fil"
         : "en",
   );
-  const selectCls = "h-10 rounded-md border border-input bg-background px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  const selectCls = "h-10 rounded-md border border-input bg-background px-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
   return (
     <label className="inline-flex items-center gap-1 text-sm">
       <span className="sr-only">Language</span>

@@ -8,6 +8,7 @@ import { LocaleSwitcher } from "@/components/i18n/locale-switcher";
 import { getTranslations, getLocale } from "next-intl/server";
 import { SidebarNav } from "@/components/layout/sidebar-nav";
 import { getActiveCampus } from "@/lib/campus/scope";
+import { getAppearanceSettings, appearanceCssVars, brandFontFormat } from "@/lib/appearance/settings";
 import { prisma } from "@/lib/prisma";
 import {
   Sidebar,
@@ -129,6 +130,7 @@ const NAV: NavItem[] = [
   { label: "ICT Users", href: "/ict/users", icon: "Monitor", roles: ["SENIOR_ADMIN"] },
   { label: "ICT Colleges & Programs", href: "/ict/colleges", icon: "School", roles: ["ICT_ADMIN", "ICT_SENIOR", "ADMIN"] },
   { label: "ICT Structure", href: "/ict/structure", icon: "Network", roles: ["SENIOR_ADMIN"] },
+  { label: "ICT Appearance", href: "/ict/appearance", icon: "Palette", roles: ["ICT_ADMIN", "ICT_SENIOR", "SENIOR_ADMIN"] },
   { label: "ICT Roles & Approvals", href: "/ict/pending-approvals", icon: "ShieldCheck", roles: ["SENIOR_ADMIN"] },
   { label: "Footprints", href: "/governance/footprints", icon: "Footprints", roles: ["ICT_ADMIN", "ICT_SENIOR", "REGISTRAR_DIRECTOR", "ADMIN", "DEPARTMENT_ADMIN", "DEPARTMENT_HEAD"] },
   { label: "ICT Identity & SSO", href: "/ict/identity-providers", icon: "ScanFace", roles: ["ICT_ADMIN", "ICT_SENIOR", "ADMIN"] },
@@ -172,6 +174,7 @@ export async function AppShell({ user, children }: { user: CurrentUser; children
     ? await prisma.institutionCampus.findMany({ where: { isActive: true }, orderBy: { code: "asc" }, select: { id: true, code: true, name: true } }).catch(() => [])
     : [];
   const activeCampusId = await getActiveCampus().catch(() => null);
+  const appearance = await getAppearanceSettings();
   // Phase 15: department scope badge (e.g. "CEA · MAIN · Registry") for scoped users.
   const scopeBadge = await (async () => {
     try {
@@ -187,12 +190,43 @@ export async function AppShell({ user, children }: { user: CurrentUser; children
 
   return (
     <SidebarProvider>
-      <div className="flex min-h-screen w-full">
-        <Sidebar>
+      <div className="flex min-h-screen w-full" style={appearanceCssVars(appearance)}>
+        <Sidebar
+          style={
+            appearance.sidebarBackgroundUrl
+              ? {
+                  backgroundImage: `linear-gradient(rgba(255,255,255,0.88), rgba(255,255,255,0.88)), url(${appearance.sidebarBackgroundUrl})`,
+                  backgroundSize: "cover",
+                  backgroundPosition: "center top",
+                }
+              : undefined
+          }
+        >
           <SidebarHeader>
             <div className="flex items-center gap-2 font-semibold">
-              <GraduationCap className="size-5 shrink-0" aria-hidden />
-              <span className="truncate group-data-[state=collapsed]:md:hidden">University Registrar</span>
+              {appearance.brandFontUrl && appearance.brandFontName && (
+                <style>{`@font-face{font-family:'${appearance.brandFontName}';src:url('${appearance.brandFontUrl}') format('${brandFontFormat(appearance)}');font-display:swap}`}</style>
+              )}
+              {appearance.logoUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={appearance.logoUrl}
+                  alt="Institution logo"
+                  className="h-9 w-auto max-w-[180px] shrink-0 object-contain group-data-[state=collapsed]:md:h-6"
+                />
+              ) : (
+                <GraduationCap className="size-5 shrink-0" aria-hidden />
+              )}
+              <span
+                className="truncate group-data-[state=collapsed]:md:hidden"
+                style={
+                  appearance.brandFontName
+                    ? { fontFamily: `'${appearance.brandFontName}', var(--font-geist-sans), sans-serif` }
+                    : undefined
+                }
+              >
+                {appearance.logoText ?? "University Registrar"}
+              </span>
             </div>
           </SidebarHeader>
           <SidebarContent>
@@ -214,8 +248,23 @@ export async function AppShell({ user, children }: { user: CurrentUser; children
             </p>
           </SidebarFooter>
         </Sidebar>
-        <SidebarInset>
-          <div className="flex min-h-14 items-center gap-1.5 border-b px-3 py-1.5 sm:gap-2 sm:px-4">
+        <SidebarInset
+          style={
+            appearance.appBackgroundUrl
+              ? { backgroundImage: `url(${appearance.appBackgroundUrl})`, backgroundSize: "cover", backgroundPosition: "center" }
+              : undefined
+          }
+        >
+          {appearance.appBackgroundUrl && <div aria-hidden className="pointer-events-none absolute inset-0 bg-background/85" />}
+          <div className="relative flex min-h-14 items-center gap-1.5 border-b px-3 py-1.5 sm:gap-2 sm:px-4" style={{
+            backgroundColor: appearance.headerColor ?? undefined,
+            color: appearance.headerForegroundColor ?? undefined,
+            backgroundImage: appearance.headerBackgroundUrl
+              ? `linear-gradient(rgba(255,255,255,0.82), rgba(255,255,255,0.82)), url(${appearance.headerBackgroundUrl})`
+              : undefined,
+            backgroundSize: "cover",
+            backgroundPosition: "center",
+          }}>
             <SidebarTrigger />
             <span className="hidden min-w-0 truncate text-sm font-medium sm:block">{tc && tc.has("systemTitle") ? tc("systemTitle") : "Registrar Management System"}</span>
             {scopeBadge && <Badge variant="outline" className="hidden md:inline-flex">{scopeBadge}</Badge>}
@@ -228,7 +277,7 @@ export async function AppShell({ user, children }: { user: CurrentUser; children
               <UserMenu user={user} labels={{ signOut: tc && tc.has("signOut") ? tc("signOut") : "Sign out", myProfile: tc && tc.has("myProfile") ? tc("myProfile") : "My profile" }} />
             </div>
           </div>
-          <div className="flex-1 p-4 md:p-6">{children}</div>
+          <div className="relative flex-1 p-4 md:p-6">{children}</div>
         </SidebarInset>
       </div>
     </SidebarProvider>

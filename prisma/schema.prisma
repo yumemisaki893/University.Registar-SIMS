@@ -533,6 +533,28 @@ model EnrollmentWindow {
   flowchartNote    String?
 }
 
+/** Singleton-row appearance settings (id = "singleton"), managed by ICT only. */
+model SystemSettings {
+  id                 String   @id @default("singleton")
+  loginBackgroundUrl String?
+  appBackgroundUrl   String?
+  sidebarBackgroundUrl String? // after-login sidebar image background
+  headerBackgroundUrl  String? // after-login top bar image background
+  primaryColor       String? // #RRGGBB — overrides --primary / --sidebar-primary / --ring
+  accentColor        String? // #RRGGBB — overrides --accent / --sidebar-accent
+  logoUrl                String? // uploaded brand logo shown at top-left of the sidebar (beside the wordmark)
+  logoText               String? // custom wordmark text next to the logo (default "University Registrar")
+  brandFontUrl           String? // uploaded brand font applied to the wordmark
+  brandFontName          String? // @font-face family name for brandFontUrl
+  sidebarColor           String? // #RRGGBB — overrides --sidebar
+  sidebarForegroundColor String? // #RRGGBB — overrides --sidebar-foreground
+  headerColor            String? // #RRGGBB — top bar background
+  headerForegroundColor  String? // #RRGGBB — top bar text color
+  updatedById        String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}
+
 enum LayoutMode {
   CARD_ONLY
   MOCKUP

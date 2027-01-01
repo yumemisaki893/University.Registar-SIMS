@@ -58,7 +58,7 @@ export function SidebarProvider({ children, defaultOpen = true }: { children: Re
   return <SidebarContext.Provider value={value}>{children}</SidebarContext.Provider>;
 }
 
-export function Sidebar({ className, children }: React.ComponentProps<"aside">) {
+export function Sidebar({ className, style, children, ...props }: React.ComponentProps<"aside">) {
   const { open, mobileOpen, setMobileOpen } = useSidebar();
   return (
     <>
@@ -71,6 +71,8 @@ export function Sidebar({ className, children }: React.ComponentProps<"aside">) 
         />
       )}
       <aside
+        style={style}
+        {...props}
         data-state={open ? "expanded" : "collapsed"}
         className={cn(
           "group fixed inset-y-0 left-0 z-50 flex h-full w-64 shrink-0 flex-col bg-sidebar text-sidebar-foreground shadow-lg transition-transform duration-200 md:static md:z-auto md:shadow-none md:transition-[width]",

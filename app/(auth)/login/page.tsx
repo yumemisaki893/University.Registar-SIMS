@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Loader2 } from "lucide-react";
 import { LoginSubmitButton } from "./submit-button";
+import { getAppearanceSettings, appearanceCssVars } from "@/lib/appearance/settings";
 
 async function loginAction(formData: FormData) {
   "use server";
@@ -26,7 +27,7 @@ async function LoginForm({ searchParams }: { searchParams: Promise<Record<string
   const hasError = typeof params?.error === "string" && params.error.length > 0;
 
   return (
-    <form action={loginAction} className="w-full max-w-sm space-y-4 rounded-lg border p-6 shadow-sm">
+    <form action={loginAction} className="w-full max-w-sm space-y-4 rounded-lg border bg-card/95 p-6 shadow-sm backdrop-blur">
       <div className="space-y-1">
         <h1 className="text-xl font-semibold">Sign in</h1>
         <p className="text-sm text-muted-foreground">University Registrar — authorized users only.</p>
@@ -86,10 +87,18 @@ async function IdpButtons() {
   );
 }
 
-export default function LoginPage({ searchParams }: PageProps<"/login">) {
+export default async function LoginPage({ searchParams }: PageProps<"/login">) {
+  const appearance = await getAppearanceSettings();
+  const themedVars = appearanceCssVars(appearance);
+  const bgStyle: React.CSSProperties = appearance.loginBackgroundUrl
+    ? { backgroundImage: `url(${appearance.loginBackgroundUrl})`, backgroundSize: "cover", backgroundPosition: "center" }
+    : appearance.primaryColor
+      ? { backgroundImage: `linear-gradient(135deg, color-mix(in srgb, ${appearance.primaryColor} 22%, white), color-mix(in srgb, ${appearance.accentColor ?? appearance.primaryColor} 10%, white))` }
+      : {};
   return (
-    <main className="flex min-h-screen items-center justify-center p-4">
-      <div className="w-full max-w-sm space-y-4">
+    <main className="relative flex min-h-screen items-center justify-center p-4" style={{ ...bgStyle, ...themedVars }}>
+      {appearance.loginBackgroundUrl && <div aria-hidden className="absolute inset-0 bg-black/35" />}
+      <div className="relative w-full max-w-sm space-y-4">
         <Suspense fallback={<p role="status" className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="size-4 animate-spin" aria-hidden /> Loading sign-in…</p>}>
           <LoginForm searchParams={searchParams} />
         </Suspense>

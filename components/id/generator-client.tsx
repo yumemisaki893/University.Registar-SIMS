@@ -6,7 +6,7 @@ import { IdCard3D, type IdCard3DHandle } from "@/components/id/IdCard3D";
 import { usePsdWorker } from "@/lib/psd/usePsdWorker";
 import { getCachedMeta, putCachedMeta, hashPsdFile } from "@/lib/psd/cache";
 import { compositeCardSide, geometryForMeta } from "@/lib/id/composite";
-import { MOCKUP_LABEL, MOCKUP_TEMPLATE_ID, mockupGeometry, renderMockupBack, renderMockupFront } from "@/lib/id/mockup";
+import { DEFAULT_MOCKUP_SIZE, MOCKUP_LABEL, MOCKUP_SIZES, MOCKUP_TEMPLATE_ID, getMockupSize, mockupGeometry, renderMockupBack, renderMockupFront, type MockupSizeId } from "@/lib/id/mockup";
 import { generateStudentQr } from "@/lib/id/qr";
 import { createIdUploadUrl, finalizeGeneratedId, attachSnapshot } from "@/lib/blob/uploads";
 import { searchStudents } from "@/lib/sis/actions";
@@ -80,6 +80,7 @@ export function GeneratorClient({
   const worker = usePsdWorker();
   const cardRef = useRef<IdCard3DHandle>(null);
   const [templateId, setTemplateId] = useState(() => templates.find((t) => t.isDefault)?.id ?? templates[0]?.id ?? MOCKUP_TEMPLATE_ID);
+  const [mockupSizeId, setMockupSizeId] = useState<MockupSizeId>(DEFAULT_MOCKUP_SIZE.id);
   const [student, setStudent] = useState<StudentOption | null>(initialStudent);
   const [search, setSearch] = useState("");
   const [searchResults, setSearchResults] = useState<StudentOption[]>(initialStudent ? [initialStudent] : []);
@@ -103,6 +104,7 @@ export function GeneratorClient({
   // Built-in mockup: no PSD parsing — compose the blank 86×54 mm card directly.
   useEffect(() => {
     if (!isMockup) return;
+    const size = getMockupSize(mockupSizeId);
     const t = setTimeout(() => {
       setMeta(null);
       setCacheHit(false);
@@ -110,12 +112,12 @@ export function GeneratorClient({
       setError(null);
       setBusy(null);
       setGeneratedId(null);
-      setGeometry(mockupGeometry());
-      setFrontCanvas(renderMockupFront());
-      setBackCanvas(renderMockupBack());
+      setGeometry(mockupGeometry(size));
+      setFrontCanvas(renderMockupFront(size));
+      setBackCanvas(renderMockupBack(size));
     }, 0);
     return () => clearTimeout(t);
-  }, [isMockup]);
+  }, [isMockup, mockupSizeId]);
   const mapping: LayerMapping = (template?.layerMappingJson ?? {}) as LayerMapping;
   const hasMapping = Object.values(mapping).some(Boolean);
 
@@ -364,6 +366,27 @@ export function GeneratorClient({
                 </span>
               </button>
             </li>
+            {isMockup && (
+              <li>
+                <div className="flex flex-wrap gap-1.5 pl-1" role="group" aria-label="Mockup ID size">
+                  {MOCKUP_SIZES.map((s) => (
+                    <button
+                      key={s.id}
+                      type="button"
+                      aria-pressed={mockupSizeId === s.id}
+                      onClick={() => setMockupSizeId(s.id)}
+                      className={`inline-flex min-h-9 items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${mockupSizeId === s.id ? "border-primary bg-primary/10" : "hover:bg-accent"}`}
+                    >
+                      <span aria-hidden className={`block border-[1.5px] border-current ${s.orientation === "portrait" ? "h-4 w-3" : "h-3 w-4"}`} />
+                      {s.label}
+                    </button>
+                  ))}
+                </div>
+                <p className="pl-1 pt-1 text-[11px] text-muted-foreground">
+                  {getMockupSize(mockupSizeId).widthMm} × {getMockupSize(mockupSizeId).heightMm} mm ({getMockupSize(mockupSizeId).widthPx} × {getMockupSize(mockupSizeId).heightPx} px). PSD templates keep their own size.
+                </p>
+              </li>
+            )}
             {templates.map((t) => (
               <li key={t.id}>
                 <button
@@ -394,7 +417,7 @@ export function GeneratorClient({
           <h2 className="text-sm font-semibold">{canGenerateIssuance ? "Generate" : "Preview & export"}</h2>
           {isMockup && !isStudent && (
             <p className="text-xs text-muted-foreground">
-              Mockup preview only (86 × 54 mm) — university and student number are blank lines; Juan Dela Cruz is a sample holder for layout purposes. Select a real PSD template and student to generate an official ID.
+              Mockup preview only ({getMockupSize(mockupSizeId).widthMm} × {getMockupSize(mockupSizeId).heightMm} mm) — university and student number are blank lines; Juan Dela Cruz is a sample holder for layout purposes. Select a real PSD template and student to generate an official ID.
             </p>
           )}
           {canGenerateIssuance && !hasMapping && template && <p className="text-xs text-destructive">This template has no layer mapping yet (Admin: map layers first).</p>}
@@ -438,7 +461,7 @@ export function GeneratorClient({
               (isStudent
                 ? "Drag to rotate, click card to flip."
                 : isMockup
-                  ? "Mockup: 86 × 54 mm (3.375 × 2.125 in), 1032 × 648 px. Drag to rotate, click card to flip."
+                  ? `Mockup: ${getMockupSize(mockupSizeId).widthMm} × ${getMockupSize(mockupSizeId).heightMm} mm, ${getMockupSize(mockupSizeId).widthPx} × ${getMockupSize(mockupSizeId).heightPx} px. Drag to rotate, click card to flip.`
                   : meta
                     ? `PSD parsed: ${meta.width}×${meta.height}, ${meta.layerCount} layers${cacheHit ? " (IndexedDB cache hit)" : ""}. Drag to rotate, click card to flip.`
                     : "Select a template to parse.")}

@@ -36,6 +36,7 @@ export type AuditAction =
   | "enrollment.window.close"
   | "enrollment.flowchart.update"
   | "enrollment.schedule.choose"
+  | "appearance.update"
   | "term.create"
   | "term.update"
   | "term.activate"

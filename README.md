@@ -9,6 +9,16 @@ A full-lifecycle registrar platform for Philippine higher education institutions
 [![Prisma 7](https://img.shields.io/badge/Prisma-7-2D3748?logo=prisma)](https://prisma.io)
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript)](https://www.typescriptlang.org)
 
+### Clone
+
+```bash
+git clone https://github.com/yumemisaki893-ship-it/University.Registar-SIMS.git
+cd University.Registar-SIMS
+# SSH alternative: git clone git@github.com:yumemisaki893-ship-it/University.Registar-SIMS.git
+```
+
+Then follow [Quick Start](#quick-start--local) to install, migrate, seed the bootstrap admin, and run.
+
 ---
 
 ## Table of Contents

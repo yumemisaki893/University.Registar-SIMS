@@ -39,6 +39,32 @@ export const MOCKUP_HEIGHT_PX = DEFAULT_MOCKUP_SIZE.heightPx;
 export const MOCKUP_LABEL = "Mockup — blank ID template";
 export const MOCKUP_SAMPLE_NAME = "JUAN DELA CRUZ";
 
+/**
+ * Detects the closest standard ID size for a PSD template's pixel dimensions
+ * (by aspect ratio, within 4%). Returns null when nothing standard matches —
+ * the template's own pixel size is then used as-is in the 3D viewer.
+ */
+export function detectStandardSize(widthPx: number, heightPx: number): MockupSize | null {
+  if (!widthPx || !heightPx) return null;
+  const aspect = widthPx / heightPx;
+  let best: MockupSize | null = null;
+  let bestDiff = Infinity;
+  for (const size of MOCKUP_SIZES) {
+    const diff = Math.abs(aspect - size.widthPx / size.heightPx) / (size.widthPx / size.heightPx);
+    if (diff < bestDiff) {
+      bestDiff = diff;
+      best = size;
+    }
+  }
+  return bestDiff <= 0.04 ? best : null;
+}
+
+export function orientationOf(widthPx: number, heightPx: number): "Portrait" | "Landscape" | "Square" {
+  if (heightPx > widthPx * 1.05) return "Portrait";
+  if (widthPx > heightPx * 1.05) return "Landscape";
+  return "Square";
+}
+
 export function mockupGeometry(size: MockupSize = DEFAULT_MOCKUP_SIZE): CardGeometry {
   return {
     widthPx: size.widthPx,

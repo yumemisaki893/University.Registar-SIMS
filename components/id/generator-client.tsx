@@ -6,7 +6,7 @@ import { IdCard3D, type IdCard3DHandle } from "@/components/id/IdCard3D";
 import { usePsdWorker } from "@/lib/psd/usePsdWorker";
 import { getCachedMeta, putCachedMeta, hashPsdFile } from "@/lib/psd/cache";
 import { compositeCardSide, geometryForMeta } from "@/lib/id/composite";
-import { DEFAULT_MOCKUP_SIZE, MOCKUP_LABEL, MOCKUP_SIZES, MOCKUP_TEMPLATE_ID, getMockupSize, mockupGeometry, renderMockupBack, renderMockupFront, type MockupSizeId } from "@/lib/id/mockup";
+import { DEFAULT_MOCKUP_SIZE, MOCKUP_LABEL, MOCKUP_SIZES, MOCKUP_TEMPLATE_ID, detectStandardSize, getMockupSize, mockupGeometry, orientationOf, renderMockupBack, renderMockupFront, type MockupSizeId } from "@/lib/id/mockup";
 import { generateStudentQr } from "@/lib/id/qr";
 import { createIdUploadUrl, finalizeGeneratedId, attachSnapshot } from "@/lib/blob/uploads";
 import { searchStudents } from "@/lib/sis/actions";
@@ -410,6 +410,15 @@ export function GeneratorClient({
             ))}
           </ul>
           {templates.length === 0 && <p className="text-sm text-muted-foreground">No active templates. An admin must upload one.</p>}
+          {template && meta && (
+            <p className="text-xs text-muted-foreground" aria-live="polite">
+              Detected PSD size: <span className="font-medium text-foreground">{geometry.widthPx} × {geometry.heightPx} px ({orientationOf(geometry.widthPx, geometry.heightPx)})</span>
+              {detectStandardSize(geometry.widthPx, geometry.heightPx)
+                ? ` — matches ${detectStandardSize(geometry.widthPx, geometry.heightPx)!.label}`
+                : " — custom size, used as-is in 3D"}
+              . The 3D card adopts this size automatically.
+            </p>
+          )}
         </section>
         )}
 

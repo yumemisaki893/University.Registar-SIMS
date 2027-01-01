@@ -14,6 +14,7 @@ A full-lifecycle registrar platform for Philippine higher education institutions
 ## Table of Contents
 
 - [Flagship Features](#flagship-features)
+- [Screenshots](#screenshots)
 - [Feature Tour by Domain](#feature-tour-by-domain)
 - [Architecture Principles](#architecture-principles)
 - [Tech Stack](#tech-stack)
@@ -63,6 +64,39 @@ OIDC/SAML SSO with external identity providers, SCIM provisioning, federation wi
 
 ### Structural compliance
 Retention classes with scheduled purge (`npm run retention`, `npm run verify-backups`), DSAR fulfilment workflows, CHED HEMIS report extracts, verifiable credentials, digitally signed documents, Sentry observability, and rate limiting (Upstash).
+
+---
+
+## Screenshots
+
+<table>
+  <tr>
+    <td width="50%">
+      <strong>Admin dashboard</strong> — role-scoped sidebar (one correct icon per destination), stat cards with per-domain icons<br>
+      <img src="docs/screenshots/dashboard.png" alt="Admin dashboard with stat cards and sidebar navigation">
+    </td>
+    <td width="50%">
+      <strong>Guided enrollment flowchart</strong> — live 5-step process with progress, cart and unit checks<br>
+      <img src="docs/screenshots/enroll-flowchart.png" alt="Enrollment flowchart showing progress through window, subject picking, cart review, confirmation and enrolled steps">
+    </td>
+  </tr>
+  <tr>
+    <td colspan="2">
+      <strong>3D ID Generator — blank 86 × 54 mm mockup</strong> — built-in credit-card-size template (Juan Dela Cruz sample, blank university / student-number lines), rotatable Three.js card with front/back PNG export<br>
+      <img src="docs/screenshots/id-generator-mockup.png" alt="3D ID Generator showing the blank 86 by 54 millimeter mockup card with Juan Dela Cruz as sample holder">
+    </td>
+  </tr>
+  <tr>
+    <td width="50%">
+      <strong>Profile manager</strong> — username, profile picture, contact numbers, email addresses, social accounts<br>
+      <img src="docs/screenshots/profile-manager.png" alt="Profile manager with username, profile picture, contact numbers and email addresses sections">
+    </td>
+    <td width="50%">
+      <strong>Sign-in</strong> — email or @username, with pending-state feedback<br>
+      <img src="docs/screenshots/login.png" alt="Sign-in form accepting email or username">
+    </td>
+  </tr>
+</table>
 
 ---
 

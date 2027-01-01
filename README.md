@@ -33,6 +33,8 @@ A full-lifecycle registrar platform for Philippine higher education institutions
 ### PSD-to-Three.js 3D ID Card Generator
 Administrators upload a `.psd` ID mockup, map its layers to student fields, and the system composites **real student data** onto a live, rotatable, flip-able Three.js card (`components/id/IdCard3D.tsx`). PSD parsing runs in a Web Worker (`workers/psd.worker.ts`, `ag-psd` + OffscreenCanvas) so serverless functions stay lean. Exports print-ready flat PNGs and shareable 3D snapshots; the same pipeline powers transcript/diploma/certificate generation with multi-page and table handling. Public QR verification tokens let anyone verify a credential at `/verify/[sid]` — with a built-in camera scanner at `/verify/scan`.
 
+No PSD on hand? A **built-in blank mockup template** (`lib/id/mockup.ts`) renders a credit-card-size ID — exactly **86 × 54 mm (3.375 × 2.125 in)**, 1032 × 648 px — with a sample holder (Juan Dela Cruz) and blank lines for university name and student number, usable immediately as the default preview and exportable as flat PNGs. Official issuance is **ICT-only** (`ICT_ADMIN` / `ICT_SENIOR` / `SENIOR_ADMIN`, enforced in both UI and server actions); students see only their card — no template picker, no generation controls.
+
 ### Governance-first RBAC — 39 roles, hard scope boundaries
 Department- and campus-scoped access is enforced **server-side on every Server Action**, never just in the UI. Roles range from `STUDENT` and `PARENT` to `DEPARTMENT_REGISTRAR`, `ICT_ADMIN` (technical, separation-of-duties enforced), `SENIOR_ADMIN`, `REGISTRAR_DIRECTOR`, and read-only `OBSERVER` — each with its own navigation surface (correct Lucide icon per destination) and footprint visibility rules.
 
@@ -40,7 +42,12 @@ Department- and campus-scoped access is enforced **server-side on every Server A
 Mutations write `AuditLog` rows with before/after state and department/campus context inside the same transaction. Reads of a student's record by anyone other than the student write `ReadAccessLog` rows, so a DPA right-to-access request (“who accessed this student?”) is answered in one click.
 
 ### Flexible sign-in + self-service profile manager
-Sign in with **email or `@username`** (also accepts the legacy bare-name demo mapping). Users manage their own account from **My Profile**: create/change their username (live availability check), upload a profile picture, and maintain contact numbers, additional email addresses, and social media accounts — all validated and audited. Admins can also set a username at account creation.
+Sign in with **email or `@username`** (also accepts the legacy bare-name-to-email mapping). Users manage their own account from **My Profile**: create/change their username (live availability check), upload a profile picture, and maintain contact numbers, additional email addresses, and social media accounts — all validated and audited. Admins can also set a username at account creation.
+
+### Guided enrollment — flowchart + Registrar-chosen schedule options
+The Enroll page opens with a live **5-step flowchart** (check window → pick subjects → review cart → confirm → enrolled) that tracks the student's real state — window dates, cart size, unit band (too low / within limits / overload), and completion — with a progress bar. Its heading, guidance note, and visibility are **managed only by Registrar and ICT staff** (per-term settings on `EnrollmentWindow`, audited).
+
+Once enrollment is done, the system generates **multiple conflict-free schedule options** for the student's subjects — **REGULAR** loads within the term unit band and **IRREGULAR** loads (light/underload, overload, or a deferred subject) — and **Registrar/ICT staff choose the final schedule**. The choice is applied atomically (drop-and-replace in one audited transaction, with conflict/capacity/campus/unit checks) and the student is notified. Students can preview and download their card/schedule but cannot issue IDs or pick the final schedule themselves.
 
 ### Progressive Web App
 Installable PWA (`public/manifest.json`, service worker) with an offline page, install prompt, and Web Push subscriptions — registrar workflows keep working on flaky campus networks.
@@ -65,7 +72,7 @@ Retention classes with scheduled purge (`npm run retention`, `npm run verify-bac
 |---|---|
 | **Admissions** | Application portal, document intake, entrance exams, interviews, decisions, offers, waitlist, atomic applicant→student conversion |
 | **Student Information System** | Canonical records, DepEd LRN, curriculum versioning, retention classes, DPA data-subject rights |
-| **Enrollment** | Subject catalog, sections, prerequisites, schedule-conflict detection, capacity locking, multi-campus rules |
+| **Enrollment** | Subject catalog, sections, prerequisites, schedule-conflict detection, capacity locking, multi-campus rules, live process flowchart, multiple generated schedule options (regular/irregular) chosen by Registrar staff |
 | **Faculty & Grading** | Sections, attendance, gradebook with assessment weights, OBE outcome mapping & attainment, submission approval queues, evaluations |
 | **Finance** | Assessments, online payment (`/pay`), discounts & scholarships (TES/TDP/RA 10931), installments, holds, CHED liquidation |
 | **Graduation & Alumni** | Degree audit, clearance, conferment/commencement, alumni engagement, mentorship, giving |
@@ -84,7 +91,7 @@ Self-service surfaces exist for every persona: `my-*` routes for students (degre
 
 1. **Footprints are structural** — audited mutations and read-access logs are written by the data layer, not remembered by feature code.
 2. **Scope is a hard boundary** — department/campus checks run in Server Actions; the client is presentation only.
-3. **Compliance is modeled, not bolted on** — retention, DSAR, CHED extracts, credentials, and signatures live in the schema (247 models, 23 migrations).
+3. **Compliance is modeled, not bolted on** — retention, DSAR, CHED extracts, credentials, and signatures live in the schema (247 models, 24 migrations).
 4. **Compositing is client-side** — PSD parsing and 3D rendering happen in the browser; the server stays thin.
 5. **No external AI on student data** — predictions are local, explainable, and human-reviewed (see [AI_COMPLIANCE.md](./AI_COMPLIANCE.md)).
 
@@ -209,7 +216,7 @@ lib/                      Server logic — one folder per domain
   sis/ enrollment/ …      Domain actions (40+ action modules)
   enterprise/ identity/   SSO, SCIM, federation, devices, step-up
 workers/                  PSD parsing Web Worker
-prisma/                   Schema (247 models), 23 migrations, seed
+prisma/                   Schema (247 models), 24 migrations, bootstrap-only seed
 messages/                 en.json / fil.json (i18n)
 public/                   PWA manifest + service worker, icons
 scripts/                  Retention, backup verification, model training, backfills

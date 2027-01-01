@@ -97,12 +97,6 @@ Retention classes with scheduled purge (`npm run retention`, `npm run verify-bac
     <td colspan="2">
       <strong>3D ID Generator — blank mockup templates</strong> — one generator for landscape (86 × 54 mm), portrait (54 × 86 mm / 2 × 3 in) mockups and uploaded PSD templates (size/orientation auto-detected and adopted in 3D); Juan Dela Cruz sample with blank university / student-number lines, rotatable Three.js card with front/back PNG export<br>
       <img src="docs/screenshots/id-generator-mockup.png" alt="3D ID Generator showing the blank 86 by 54 millimeter mockup card with Juan Dela Cruz as sample holder">
-    </td>
-  </tr>
-  <tr>
-    <td width="50%">
-    </td>
-    <td width="50%">
       <strong>ICT Appearance</strong> — logo upload beside a customizable wordmark (with uploaded brand font), six color-wheel pickers (primary, accent, sidebar bg/text, top-bar bg/text), separate login/app/sidebar/top-bar background uploads, and a live system preview — ICT-only<br>
       <img src="docs/screenshots/appearance.png" alt="ICT Appearance page with color wheel pickers and login and app background uploads">
     </td>

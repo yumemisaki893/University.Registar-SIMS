@@ -75,7 +75,7 @@ export function Sidebar({ className, style, children, ...props }: React.Componen
         {...props}
         data-state={open ? "expanded" : "collapsed"}
         className={cn(
-          "group fixed inset-y-0 left-0 z-50 flex h-full w-64 shrink-0 flex-col bg-sidebar text-sidebar-foreground shadow-lg transition-transform duration-200 md:static md:z-auto md:shadow-none md:transition-[width]",
+          "group fixed inset-y-0 left-0 z-50 flex w-64 shrink-0 flex-col self-stretch bg-sidebar text-sidebar-foreground shadow-lg transition-transform duration-200 md:static md:z-auto md:shadow-none md:transition-[width]",
           mobileOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0",
           open ? "md:w-64" : "md:w-16",
           className,

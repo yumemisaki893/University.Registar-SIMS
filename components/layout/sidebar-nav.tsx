@@ -141,7 +141,7 @@ export type NavItem = { label: string; href: string; icon: string; i18nKey?: str
 
 /**
  * Sidebar navigation with an obvious active state: primary-tinted
- * background, bold text, and a left accent bar on the current page.
+ * background and bold text on the current page.
  * Active = exact match, or the longest nav href that prefixes the
  * current path (so /ict/users/[id] highlights "ICT Users").
  * Labels hide on the collapsed desktop rail (icon + title remain);
@@ -169,11 +169,19 @@ export function SidebarNav({ items }: { items: NavItem[] }) {
               aria-current={active ? "page" : undefined}
               title={item.label}
               className={active
-                ? "border-l-4 border-primary bg-primary/10 font-semibold text-primary shadow-sm"
-                : "border-l-4 border-transparent"}
+                ? "bg-primary/10 font-semibold text-primary shadow-sm group-data-[state=collapsed]:md:bg-transparent group-data-[state=collapsed]:md:shadow-none"
+                : undefined}
             >
               <Link href={item.href} onClick={() => setMobileOpen(false)}>
-                <Icon aria-hidden className="size-4 shrink-0" /> <span className="truncate group-data-[state=collapsed]:md:hidden">{item.label}</span>
+                <span
+                  className={
+                    "flex shrink-0 items-center justify-center group-data-[state=collapsed]:md:size-8" +
+                    (active ? " rounded-md group-data-[state=collapsed]:md:bg-primary/15 group-data-[state=collapsed]:md:text-primary" : "")
+                  }
+                >
+                  <Icon aria-hidden className="size-4 shrink-0" />
+                </span>{" "}
+                <span className="truncate group-data-[state=collapsed]:md:hidden">{item.label}</span>
               </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>

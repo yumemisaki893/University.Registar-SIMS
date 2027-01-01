@@ -44,7 +44,7 @@ Then follow [Quick Start](#quick-start--local) to install, migrate, seed the boo
 ### PSD-to-Three.js 3D ID Card Generator
 Administrators upload a `.psd` ID mockup, map its layers to student fields, and the system composites **real student data** onto a live, rotatable, flip-able Three.js card (`components/id/IdCard3D.tsx`). PSD parsing runs in a Web Worker (`workers/psd.worker.ts`, `ag-psd` + OffscreenCanvas) so serverless functions stay lean. Exports print-ready flat PNGs and shareable 3D snapshots; the same pipeline powers transcript/diploma/certificate generation with multi-page and table handling. Public QR verification tokens let anyone verify a credential at `/verify/[sid]` — with a built-in camera scanner at `/verify/scan`.
 
-No PSD on hand? A **built-in blank mockup template** (`lib/id/mockup.ts`) renders an ID at true physical size in three variants — **landscape 86 × 54 mm** (1032 × 648 px), **portrait 54 × 86 mm** (648 × 1032 px), and **portrait 2 × 3 in** (610 × 914 px) — with a sample holder (Juan Dela Cruz) and blank lines for university name and student number, usable immediately as the default preview and exportable as flat PNGs. The 3D camera auto-fits tall portrait cards, and PSD templates keep whatever size they were authored at. Official issuance is **ICT-only** (`ICT_ADMIN` / `ICT_SENIOR` / `SENIOR_ADMIN`, enforced in both UI and server actions); students see only their card — no template picker, no generation controls.
+No PSD on hand? A **built-in blank mockup template** (`lib/id/mockup.ts`) renders an ID at true physical size in three variants — **landscape 86 × 54 mm** (1032 × 648 px), **portrait 54 × 86 mm** (648 × 1032 px), and **portrait 2 × 3 in** (610 × 914 px) — with a sample holder (Juan Dela Cruz) and blank lines for university name and student number, usable immediately as the default preview and exportable as flat PNGs. The 3D camera auto-fits tall portrait cards, and PSD templates are auto-detected (size/orientation) and adopted in 3D at whatever size they were authored at. Official issuance is **ICT-only** (`ICT_ADMIN` / `ICT_SENIOR` / `SENIOR_ADMIN`, enforced in both UI and server actions); students see only their card — no template picker, no generation controls.
 
 ### Governance-first RBAC — 39 roles, hard scope boundaries
 Department- and campus-scoped access is enforced **server-side on every Server Action**, never just in the UI. Roles range from `STUDENT` and `PARENT` to `DEPARTMENT_REGISTRAR`, `ICT_ADMIN` (technical, separation-of-duties enforced), `SENIOR_ADMIN`, `REGISTRAR_DIRECTOR`, and read-only `OBSERVER` — each with its own navigation surface (correct Lucide icon per destination) and footprint visibility rules.
@@ -100,7 +100,11 @@ Retention classes with scheduled purge (`npm run retention`, `npm run verify-bac
     </td>
   </tr>
   <tr>
-    <td colspan="2">
+    <td width="50%">
+      <strong>Portrait mockup (54 × 86 mm)</strong> — portrait ID sizes with the same blank-line layout, auto-fitted in the 3D viewer<br>
+      <img src="docs/screenshots/id-generator-portrait.png" alt="Portrait 54 by 86 millimeter mockup ID card in the 3D generator">
+    </td>
+    <td width="50%">
       <strong>ICT Appearance</strong> — logo upload beside a customizable wordmark (with uploaded brand font), six color-wheel pickers (primary, accent, sidebar bg/text, top-bar bg/text), separate login/app/sidebar/top-bar background uploads, and a live system preview — ICT-only<br>
       <img src="docs/screenshots/appearance.png" alt="ICT Appearance page with color wheel pickers and login and app background uploads">
     </td>

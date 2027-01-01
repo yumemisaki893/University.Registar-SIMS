@@ -19,13 +19,13 @@ const ALL_FIELDS = [
 ];
 
 const SAMPLE_VALUES: Record<string, string> = {
-  STUDENT_NAME: "Dela Cruz, Juan",
-  STUDENT_ID: "2026-0001",
-  LRN: "123456789012",
-  PROGRAM: "BS Computer Science",
-  YEAR_LEVEL: "Year 1",
-  ISSUE_DATE: "2026-12-22",
-  VALID_UNTIL: "2027-12-22",
+  STUDENT_NAME: "Student Name",
+  STUDENT_ID: "0000-0000",
+  LRN: "000000000000",
+  PROGRAM: "Program Name",
+  YEAR_LEVEL: "Year Level",
+  ISSUE_DATE: "YYYY-MM-DD",
+  VALID_UNTIL: "YYYY-MM-DD",
 };
 
 export function TemplateWizard() {

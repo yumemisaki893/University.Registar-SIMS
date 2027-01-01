@@ -3,8 +3,8 @@
 -- NOTE: this file intentionally lives OUTSIDE prisma/migrations/ because
 -- Prisma replays every subdirectory there as a migration (Phase 11 lesson).
 --
--- 1) Colleges for the University of Antique reference structure.
---    campusId must be replaced with the MAIN campus uuid before running.
+-- 1) Colleges — TEMPLATE placeholders: replace the codes/names below with
+--    the client's real colleges, and '<MAIN_CAMPUS_ID>' with their campus uuid.
 -- 2) ProgramCampusOffering rows from distinct (Student.program, Student.campusId).
 -- 3) Student/Subject/Section/Faculty departmentId via Program lookup.
 -- 4) AuditLog.departmentId/campusId best-effort via entity joins (rows without
@@ -15,15 +15,8 @@
 -- INSERT INTO "Department" (id, code, name, "campusId", type, "isActive", "createdAt", "updatedAt")
 -- SELECT gen_random_uuid()::text, v.code, v.name, '<MAIN_CAMPUS_ID>', 'COLLEGE', true, now(), now()
 -- FROM (VALUES
---   ('CAS','College of Arts and Sciences'),
---   ('CMG','College of Management and Governance'),
---   ('CMS','College of Maritime Studies'),
---   ('CIT','College of Industrial Technology'),
---   ('CCJE','College of Criminal Justice and Education'),
---   ('CEA','College of Engineering and Architecture'),
---   ('CCIS','College of Computing and Information Sciences'),
---   ('CTE','College of Teacher Education'),
---   ('GS','Graduate Studies')
+--   ('COL01','College One — replace with your college'),
+--   ('COL02','College Two — replace with your college')
 -- ) AS v(code, name)
 -- ON CONFLICT (code) DO NOTHING;
 

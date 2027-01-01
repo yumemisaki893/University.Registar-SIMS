@@ -17,13 +17,13 @@ const TEXT_FIELDS = [
 ];
 const IMAGE_FIELDS = ["STUDENT_PHOTO", "REGISTRAR_SIGNATURE", "DEAN_SIGNATURE", "UNIVERSITY_SEAL", "QR_CODE"];
 const SAMPLE: Record<string, string> = {
-  STUDENT_NAME: "Dela Cruz, Juan", STUDENT_ID: "2026-0001", LRN: "123456789012",
-  PROGRAM: "BS Computer Science", YEAR_LEVEL: "Year 1", CURRICULUM: "2024",
-  ISSUE_DATE: "2026-12-22", VERIFICATION_CODE: "ABC123XYZ9", ACADEMIC_YEAR: "2026-2027",
-  TERM_LABEL: "First Semester AY 2026-2027", GWA: "1.85", UNITS_EARNED: "42",
+  STUDENT_NAME: "Student Name", STUDENT_ID: "0000-0000", LRN: "000000000000",
+  PROGRAM: "Program Name", YEAR_LEVEL: "Year Level", CURRICULUM: "Curriculum Version",
+  ISSUE_DATE: "YYYY-MM-DD", VERIFICATION_CODE: "VERIFICATION-CODE", ACADEMIC_YEAR: "20XX-20XX",
+  TERM_LABEL: "Term Label", GWA: "0.00", UNITS_EARNED: "0",
 };
 const SAMPLE_ROWS = Array.from({ length: 6 }, (_, i) => ({
-  term: "2026-1", code: `CS10${i + 1}`, title: "Sample Course", units: "3", grade: "1.50", remarks: "",
+  term: "20XX-X", code: `SUBJ00${i + 1}`, title: "Course Title", units: "3", grade: "1.50", remarks: "",
 }));
 
 export function DocumentWizard() {

@@ -1,7 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useOptimistic, useState, useTransition } from "react";
-import { enrollStudent } from "@/lib/enrollment/actions";
+import { enrollStudent, applyScheduleOption } from "@/lib/enrollment/actions";
+import { generateScheduleOptions, type ScheduleOption } from "@/lib/enrollment/schedule-options";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import {
   detectDuplicateSubject,
   detectPrerequisiteGaps,
@@ -44,18 +47,27 @@ type FlowStep = {
  * Enrollment process flowchart — mirrors the live state of this page:
  * window → pick subjects → review units → confirm → enrolled.
  */
-function EnrollFlowchart({
+export function EnrollFlowchart({
   windowInfo,
   cartCount,
   totalUnits,
   existingCount,
   justEnrolled,
+  blockedReason,
+  title,
+  note,
 }: {
   windowInfo: { open: boolean; closesAt: string | null; maxUnits: number; minUnits: number; allowOverload: boolean; overloadMaxUnits: number | null };
   cartCount: number;
   totalUnits: number;
   existingCount: number;
   justEnrolled: boolean;
+  /** Overrides step 1's detail when enrollment cannot start yet (no term / not linked). */
+  blockedReason?: string;
+  /** Registrar/ICT-managed heading (falls back to "Enrollment process"). */
+  title?: string | null;
+  /** Registrar/ICT-managed guidance note shown under the heading. */
+  note?: string | null;
 }) {
   const effectiveMax = windowInfo.allowOverload && windowInfo.overloadMaxUnits ? windowInfo.overloadMaxUnits : windowInfo.maxUnits;
   const unitsOk = totalUnits > 0 && totalUnits <= effectiveMax && (windowInfo.minUnits <= 0 || totalUnits >= windowInfo.minUnits);
@@ -69,7 +81,7 @@ function EnrollFlowchart({
         ? windowInfo.closesAt
           ? `Open · closes ${windowInfo.closesAt.slice(0, 10)}`
           : "Enrollment is open"
-        : "Window is not open",
+        : (blockedReason ?? "Window is not open"),
       state: windowInfo.open ? "done" : "blocked",
     },
     {
@@ -111,11 +123,12 @@ function EnrollFlowchart({
   return (
     <section aria-label="Enrollment progress" className="rounded-md border p-4">
       <div className="mb-3 flex items-center justify-between gap-3">
-        <h2 className="text-sm font-semibold">Enrollment process</h2>
+        <h2 className="text-sm font-semibold">{title?.trim() ? title : "Enrollment process"}</h2>
         <span className="text-xs text-muted-foreground" aria-live="polite">
           {pct}% complete
         </span>
       </div>
+      {note?.trim() && <p className="-mt-2 mb-3 text-xs text-muted-foreground">{note}</p>}
       <div
         role="progressbar"
         aria-valuenow={pct}
@@ -179,6 +192,8 @@ export function EnrollClient({
   sections,
   completed,
   existing,
+  canManageFlowchart,
+  flowchartSettings,
 }: {
   studentId: string;
   termId: string;
@@ -187,6 +202,8 @@ export function EnrollClient({
   sections: EnrollableSection[];
   completed: CompletedSubject[];
   existing: ExistingEnrollment[];
+  canManageFlowchart: boolean;
+  flowchartSettings: { enabled: boolean; title: string | null; note: string | null } | null;
 }) {
   const storageKey = `enroll-cart-${termId}`;
   const [cart, setCart] = useState<CartState>([]);
@@ -195,13 +212,15 @@ export function EnrollClient({
   );
   const [error, setError] = useState<string | null>(null);
   const [receipt, setReceipt] = useState<string[] | null>(null);
+  const [justEnrolledIds, setJustEnrolledIds] = useState<string[]>([]);
+  const [applyingOptionId, setApplyingOptionId] = useState<string | null>(null);
+  const router = useRouter();
   const [pending, startTransition] = useTransition();
 
   const [query, setQuery] = useState("");
   const [program, setProgram] = useState("");
   const [yearLevel, setYearLevel] = useState("");
   const [termOffered, setTermOffered] = useState("");
-
   // Restore cart from sessionStorage (chosen over DB EnrollmentCart — see PHASE3_ENROLLMENT.md).
   useEffect(() => {
     try {
@@ -292,6 +311,7 @@ export function EnrollClient({
       }
       const enrolled = res.data.enrollments as { subjectCode: string; sectionId: string }[];
       setReceipt(enrolled.map((e) => `${e.subjectCode} (${byId.get(e.sectionId)?.sectionCode ?? ""})`));
+      setJustEnrolledIds(enrolled.map((e) => e.sectionId));
       setCart([]);
       try {
         sessionStorage.removeItem(storageKey);
@@ -299,6 +319,62 @@ export function EnrollClient({
         /* ignore */
       }
     });
+  }
+
+  const intendedSubjectIds = [
+    ...new Set<string>([
+      ...existing.map((e) => e.subjectId),
+      ...justEnrolledIds.map((id) => byId.get(id)?.subjectId).filter((v): v is string => Boolean(v)),
+      ...cartSections.map((s) => s.subjectId),
+    ]),
+  ];
+
+  const scheduleOptions: ScheduleOption[] = (() => {
+    if (intendedSubjectIds.length === 0) return [];
+    const subjects = intendedSubjectIds
+      .map((subjectId) => ({
+        subjectId,
+        subjectCode:
+          sections.find((s) => s.subjectId === subjectId)?.code ??
+          existing.find((e) => e.subjectId === subjectId)?.subjectCode ??
+          subjectId,
+        sections: sections
+          .filter((s) => s.subjectId === subjectId)
+          .map((s) => ({
+            sectionId: s.sectionId,
+            subjectId: s.subjectId,
+            subjectCode: s.code,
+            sectionCode: s.sectionCode,
+            instructor: s.instructor,
+            room: s.room,
+            units: s.units,
+            // A seat held by this student's own confirmed enrollment still counts as available to them.
+            seatsLeft: s.seatsLeft + (justEnrolledIds.includes(s.sectionId) ? 1 : 0),
+            schedule: s.schedule,
+          })),
+      }))
+      .filter((s) => s.sections.length > 0);
+    return generateScheduleOptions(subjects, {
+      minUnits: windowInfo.minUnits,
+      maxUnits: windowInfo.maxUnits,
+      allowOverload: windowInfo.allowOverload,
+      overloadMaxUnits: windowInfo.overloadMaxUnits,
+    });
+  })();
+
+  const enrollmentDone = justEnrolledIds.length > 0 || existing.length > 0;
+
+  async function chooseSchedule(option: ScheduleOption) {
+    setApplyingOptionId(option.id);
+    const res = await applyScheduleOption({ studentId, termId, sectionIds: option.sections.map((s) => s.sectionId) });
+    setApplyingOptionId(null);
+    if (!res.ok) {
+      toast.error(res.error.message);
+      return;
+    }
+    setJustEnrolledIds(option.sections.map((s) => s.sectionId));
+    toast.success("Schedule finalized by Registrar choice");
+    router.refresh();
   }
 
   const filtered = sections.filter(
@@ -314,13 +390,75 @@ export function EnrollClient({
 
   return (
     <div className="space-y-4">
-      <EnrollFlowchart
-        windowInfo={windowInfo}
-        cartCount={cart.length}
-        totalUnits={existingUnits + cartUnits}
-        existingCount={existing.length}
-        justEnrolled={receipt !== null}
-      />
+      {(!flowchartSettings || flowchartSettings.enabled || canManageFlowchart) && (
+        <EnrollFlowchart
+          windowInfo={windowInfo}
+          cartCount={cart.length}
+          totalUnits={existingUnits + cartUnits}
+          existingCount={existing.length}
+          justEnrolled={receipt !== null}
+          title={flowchartSettings?.title}
+          note={flowchartSettings?.note}
+        />
+      )}
+      {enrollmentDone && (
+        <section aria-label="Schedule options" className="space-y-3 rounded-md border p-4">
+          <div>
+            <h2 className="text-sm font-semibold">Schedule options</h2>
+            <p className="text-xs text-muted-foreground">
+              {canManageFlowchart
+                ? "Conflict-free schedules generated for this enrollment. Choose the final schedule — it replaces the current selections."
+                : "Possible schedules for your enrollment. Registrar staff will choose the final schedule."}
+            </p>
+          </div>
+          {scheduleOptions.length === 0 ? (
+            <p className="text-sm text-muted-foreground">No conflict-free schedule options available for the enrolled subjects.</p>
+          ) : (
+            <div className="grid gap-3 sm:grid-cols-2">
+              {scheduleOptions.map((option) => (
+                <article key={option.id} className="space-y-2 rounded-md border bg-background p-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge variant={option.kind === "REGULAR" ? "default" : "warning"}>{option.kind}</Badge>
+                    <span className="text-sm font-medium">{option.totalUnits} units</span>
+                    <span className="text-xs text-muted-foreground">Option {option.id.replace("opt-", "")}</span>
+                  </div>
+                  <p className="text-xs text-muted-foreground">{option.note}</p>
+                  <ul className="space-y-1 text-sm">
+                    {option.sections.map((s) => (
+                      <li key={s.sectionId} className="flex flex-wrap items-baseline gap-x-2">
+                        <span className="font-medium">
+                          {s.subjectCode} {s.sectionCode}
+                        </span>
+                        <span className="text-xs text-muted-foreground">
+                          {s.schedule.map((slot, i) => (
+                            <span key={i} className="mr-1">
+                              {slot.day} {slot.start}–{slot.end}
+                            </span>
+                          ))}
+                          · {s.room ?? "TBA"} · {s.units}u
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                  {option.droppedSubjectCode && (
+                    <p className="text-xs text-destructive">Deferred: {option.droppedSubjectCode}</p>
+                  )}
+                  {canManageFlowchart && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      disabled={applyingOptionId !== null}
+                      onClick={() => void chooseSchedule(option)}
+                    >
+                      {applyingOptionId === option.id ? "Applying…" : "Choose this schedule"}
+                    </Button>
+                  )}
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
       <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
       <div className="space-y-3">
         <div className="flex flex-wrap gap-2">

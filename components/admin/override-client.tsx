@@ -41,7 +41,7 @@ export function OverrideClient({
       <p className="font-semibold sm:col-span-2">Override enroll (Admin — bypasses window & prerequisites, still enforces capacity/conflicts)</p>
       <label className="block space-y-1 text-sm">
         Student
-        <select className={selectCls} value={studentId} onChange={(e) => setStudentId(e.target.value)} defaultValue="">
+        <select className={selectCls} value={studentId} onChange={(e) => setStudentId(e.target.value)}>
           <option value="" disabled>Select student…</option>
           {students.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
         </select>

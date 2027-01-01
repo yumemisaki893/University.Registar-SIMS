@@ -34,6 +34,8 @@ export type AuditAction =
   | "enrollment.override"
   | "enrollment.window.open"
   | "enrollment.window.close"
+  | "enrollment.flowchart.update"
+  | "enrollment.schedule.choose"
   | "term.create"
   | "term.update"
   | "term.activate"

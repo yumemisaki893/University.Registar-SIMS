@@ -19,7 +19,7 @@ A full-lifecycle registrar platform for Philippine higher education institutions
 - [Tech Stack](#tech-stack)
 - [Quick Start — Local](#quick-start--local)
 - [Environment Variables](#environment-variables)
-- [Seed / Demo Accounts](#seed--demo-accounts)
+- [Bootstrap Account (Template Seed)](#bootstrap-account-template-seed)
 - [Scripts](#scripts)
 - [Project Structure](#project-structure)
 - [Deployment](#deployment)
@@ -125,11 +125,11 @@ cp .env.example .env.local
 #   openssl rand -base64 32   →  AUTH_SECRET / NEXTAUTH_SECRET
 
 npm run db:migrate      # apply migrations (creates tables)
-npm run db:seed         # seed demo accounts + reference data
+npm run db:seed         # bootstrap ONLY: one SENIOR_ADMIN from BOOTSTRAP_ADMIN_* env (no demo datasets)
 npm run dev             # http://localhost:3000
 ```
 
-Sign in at `/login` with a seed account (below) — by email, by bare username (`admin`), or by `@username` once set in My Profile.
+Set `BOOTSTRAP_ADMIN_PASSWORD` in `.env.local` first (the template has no default password), then sign in at `/login` with the bootstrap `SENIOR_ADMIN` — by email, by bare username, or by `@username` once set in My Profile.
 
 ---
 
@@ -147,29 +147,22 @@ See [`.env.example`](./.env.example) for the full annotated list. Essentials:
 | `RESEND_API_KEY` / `RESEND_FROM` | Optional email notifications (in-app notifications work without it) |
 | `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | Optional distributed rate limiting (in-memory fallback otherwise) |
 | `NEXT_PUBLIC_SENTRY_DSN` | Optional error reporting (inert without it) |
-| `SEED_*_PASSWORD` | Override seed passwords outside localhost (**required in production**) |
+| `BOOTSTRAP_ADMIN_EMAIL` / `BOOTSTRAP_ADMIN_PASSWORD` / `BOOTSTRAP_ADMIN_NAME` | The single seeded `SENIOR_ADMIN` account. Password is **required** (no default) |
 
 ---
 
-## Seed / Demo Accounts
+## Bootstrap Account (Template Seed)
 
-`npm run db:seed` creates one account per role for local evaluation. Passwords default to the values below **for localhost only** and can be overridden per-account via `SEED_<ROLE>_PASSWORD` environment variables (see `.env.example`). Sign in with the email, the bare local-part (`admin`), or the user's `@username`.
+This repository is a **blank client template — it ships with no datasets**: no students, faculty, sections, subjects, campuses, or demo staff accounts. `npm run db:seed` creates exactly **one** account, the client's first `SENIOR_ADMIN`, from environment variables (see `.env.example`):
 
-| Role | Email | Default password |
+| Env var | Default | Notes |
 |---|---|---|
-| `ADMIN` | `admin@registrar.local` | `Admin123!` |
-| `SENIOR_ADMIN` | `senioradmin@registrar.local` | `SeniorAdmin123!` |
-| `REGISTRAR` | `registrar@registrar.local` | `Registrar123!` |
-| `ICT_ADMIN` / `ICT_SENIOR` | `ictadmin@…` / `ictsenior@registrar.local` | `ICTAdmin123!` / `ICTSenior123!` |
-| `REGISTRAR_DIRECTOR` | `regdirector@registrar.local` | `RegDir12345!` |
-| `STUDENT` | `student@registrar.local` | `Student123!` |
-| `FACULTY` | `faculty@registrar.local` | `Faculty123!` |
-| `DEAN` / `FINANCE` / `LIBRARY` | `dean@…` / `finance@…` / `library@registrar.local` | `Dean12345!` / `Finance123!` / `Library123!` |
-| `PARENT` | `parent@registrar.local` | `Parent12345!` |
+| `BOOTSTRAP_ADMIN_EMAIL` | `senioradmin@registrar.local` | Set to the client's real IT administrator |
+| `BOOTSTRAP_ADMIN_PASSWORD` | *(required)* | Seed fails loudly if unset — there is intentionally **no default/fallback password** |
+| `BOOTSTRAP_ADMIN_NAME` | `Senior Admin` | Display name |
 
-The full set (39 roles — admissions officers/evaluators, QA, research director, IRB chair/member, health, dorm, career, athletics, OJT, grad studies, alumni, employer, LMS admin, CE/PRC/board-review, department registrar/admin/head, observer, counselor, discipline officer) is defined in `prisma/seed.ts`.
+After signing in as the bootstrap admin, configure the institution through the UI: **ICT → Structure** (campuses, departments/colleges, programs), **ICT → Users** (real staff/student accounts, optional usernames), then terms, windows, subjects, and sections under Admin. See [TEMPLATE.md](./TEMPLATE.md) for the handover checklist.
 
-> ⚠️ Never deploy the default seed passwords to a public instance. Set every `SEED_*_PASSWORD`, or seed with `SEED_DEMO=false` in production.
 
 ---
 
@@ -184,7 +177,7 @@ The full set (39 roles — admissions officers/evaluators, QA, research director
 | `npm run db:generate` | Regenerate Prisma client |
 | `npm run db:migrate` | Create/apply a dev migration |
 | `npm run db:deploy` | Apply migrations (production) |
-| `npm run db:seed` | Seed demo/reference data |
+| `npm run db:seed` | Bootstrap the single SENIOR_ADMIN account (template seed — no datasets) |
 | `npm run db:reset` | Reset DB (migrate + seed) — **destructive** |
 | `npm run db:studio` | Prisma Studio |
 | `npm run retention` | Run retention engine (purges + reports) |
@@ -230,7 +223,7 @@ scripts/                  Retention, backup verification, model training, backfi
 2. Provision **Neon Postgres** — `DATABASE_URL`/`DIRECT_URL` are populated by the marketplace integration.
 3. Provision **Vercel Blob** — `BLOB_READ_WRITE_TOKEN` is populated automatically.
 4. Set `AUTH_SECRET` (`openssl rand -base64 32`), `NEXTAUTH_URL` to your deployment URL, and `CRON_SECRET`.
-5. Run migrations against the production database (`npm run db:deploy`), then seed reference data if this is a fresh institution (`npm run db:seed`) with production passwords — or import your own users via ICT → Create account.
+5. Run migrations against the production database (`npm run db:deploy`), then bootstrap the first SENIOR_ADMIN (`BOOTSTRAP_ADMIN_PASSWORD=... npm run db:seed`) and configure campuses/departments/programs and real users through ICT → Structure / ICT → Users.
 6. Deploy. Health endpoint: `/api/health`.
 
 ---
@@ -253,7 +246,7 @@ scripts/                  Retention, backup verification, model training, backfi
 
 ## License
 
-[MIT](./LICENSE) — seed data references a realistic Philippine state-university pattern (campuses, colleges, programs); replace it with your institution's data when adapting.
+[MIT](./LICENSE) — the template ships with no institutional datasets; configure your own campuses, departments, programs, and accounts after bootstrapping (see [TEMPLATE.md](./TEMPLATE.md)).
 
 ---
 

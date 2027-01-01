@@ -36,6 +36,7 @@ import { notifyStudent } from "@/lib/notifications/send";
 import { assertNoHold } from "@/lib/holds/checks";
 import { recomputeIfExists } from "@/lib/finance/actions";
 import { assertProgramOfferedAtCampus } from "@/lib/governance/scope";
+import { ENROLLMENT_FLOWCHART_MANAGER_ROLES } from "@/lib/enrollment/flowchart-access";
 
 export type ActionResult<T> =
   | { ok: true; data: T }
@@ -163,6 +164,194 @@ export async function closeEnrollmentWindow(termId: string): Promise<ActionResul
       },
     );
     return { ok: true, data: { termId } };
+  } catch (err) {
+    return fail(err);
+  }
+}
+
+const enrollmentFlowchartSchema = z.object({
+  enabled: z.boolean(),
+  title: z.string().trim().max(80).optional(),
+  note: z.string().trim().max(300).optional(),
+});
+
+/**
+ * Update the student-facing enrollment flowchart for a term.
+ * Managed only by Registrar and ICT staff (enforced here and in the UI).
+ */
+export async function updateEnrollmentFlowchart(
+  termId: string,
+  input: unknown,
+): Promise<ActionResult<{ termId: string; enabled: boolean }>> {
+  try {
+    const data = enrollmentFlowchartSchema.parse(input);
+    const before = await prisma.enrollmentWindow.findUnique({ where: { termId } });
+    if (!before) throw new EnrollmentError("NO_WINDOW", "Open an enrollment window for this term before customizing its flowchart.");
+    await withAudit(
+      {
+        action: "enrollment.flowchart.update",
+        entityType: "EnrollmentWindow",
+        roles: [...ENROLLMENT_FLOWCHART_MANAGER_ROLES],
+        loadBefore: async () => before,
+      },
+      async (tx) => {
+        await tx.enrollmentWindow.update({
+          where: { termId },
+          data: {
+            flowchartEnabled: data.enabled,
+            flowchartTitle: data.title?.trim() ? data.title.trim() : null,
+            flowchartNote: data.note?.trim() ? data.note.trim() : null,
+          },
+        });
+        return { entityId: termId, value: { termId, enabled: data.enabled } };
+      },
+    );
+    return { ok: true, data: { termId, enabled: data.enabled } };
+  } catch (err) {
+    return fail(err);
+  }
+}
+
+const applyScheduleOptionSchema = z.object({
+  studentId: z.string().min(1),
+  termId: z.string().min(1),
+  sectionIds: z.array(z.string().min(1)).min(1).max(20),
+});
+
+/**
+ * Registrar/ICT choice among the generated schedule options: atomically
+ * replaces the student's current term enrollments with the chosen sections.
+ * Validations mirror enrollCore (conflicts, duplicates, capacity, campus,
+ * unit cap) minus prereq/window checks — a registrar decision overrides them.
+ */
+export async function applyScheduleOption(
+  input: unknown,
+): Promise<ActionResult<{ enrollments: unknown[] }>> {
+  try {
+    const data = applyScheduleOptionSchema.parse(input);
+    const window = await prisma.enrollmentWindow.findUnique({ where: { termId: data.termId } });
+    const cap = window?.allowOverload && window.overloadMaxUnits ? window.overloadMaxUnits : (window?.maxUnits ?? 24);
+
+    let actingUserId = "";
+    const result = await withAudit(
+      {
+        action: "enrollment.schedule.choose",
+        entityType: "Enrollment",
+        roles: [...ENROLLMENT_FLOWCHART_MANAGER_ROLES],
+      },
+      async (tx, actor) => {
+        actingUserId = actor.id;
+        const sections = await tx.section.findMany({
+          where: { id: { in: data.sectionIds }, termId: data.termId, isActive: true },
+          include: { subject: true },
+        });
+        if (sections.length !== new Set(data.sectionIds).size) {
+          throw new EnrollmentError("SECTION_NOT_FOUND", "One or more sections in this schedule option were not found for this term.");
+        }
+        const dup = detectDuplicateSubject(
+          sections.map((s) => ({ subjectId: s.subjectId, subjectCode: s.subject.code })),
+          [],
+        );
+        if (!dup.ok) throw new EnrollmentError("DUPLICATE_SUBJECT", "This schedule option contains a duplicate subject.", dup.issues);
+
+        const schedulable = sections.map((s) => ({
+          subjectId: s.subjectId,
+          subjectCode: s.subject.code,
+          schedule: s.scheduleJson as unknown as ScheduleSlotLike[],
+        }));
+        const conflict = detectScheduleConflict(schedulable, []);
+        if (!conflict.ok) {
+          throw new EnrollmentError("SCHEDULE_CONFLICT", "This schedule option has a time conflict.", conflict.issues);
+        }
+
+        const totalUnits = sections.reduce((n, s) => n + s.subject.units, 0);
+        if (totalUnits > cap) {
+          throw new EnrollmentError("UNIT_OVERLOAD", `This schedule totals ${totalUnits} units, above the ${cap}-unit cap.`);
+        }
+
+        // Campus guard (mirrors enrollCore): mismatch needs a TransferAgreement.
+        const enrollee = await tx.student.findUnique({ where: { id: data.studentId }, select: { program: true, campusId: true } });
+        if (!enrollee) throw new EnrollmentError("STUDENT_NOT_FOUND", "Student not found.");
+        const crossCampusSectionIds = new Set<string>();
+        const programRow = await tx.program.findFirst({ where: { OR: [{ name: enrollee.program }, { code: enrollee.program }] }, select: { code: true } }).catch(() => null);
+        const programCodes = [enrollee.program, programRow?.code].filter(Boolean) as string[];
+        for (const section of sections) {
+          const sectionCampus = section.campusId ?? null;
+          if (sectionCampus && enrollee.campusId && sectionCampus !== enrollee.campusId) {
+            const agreement = await tx.transferAgreement.findFirst({
+              where: {
+                isActive: true,
+                programCode: { in: programCodes },
+                partner: { kind: "INTERNAL_CAMPUS", campusId: sectionCampus as string, isActive: true },
+                OR: [{ effectiveUntil: null }, { effectiveUntil: { gt: new Date() } }],
+              },
+              select: { id: true },
+            }).catch(() => null);
+            if (!agreement) {
+              throw new EnrollmentError("PROGRAM_NOT_OFFERED_AT_CAMPUS", `Section ${section.subject.code} ${section.sectionCode} is at another campus with no TransferAgreement for this program.`);
+            }
+            crossCampusSectionIds.add(section.id);
+          }
+        }
+
+        const current = await tx.enrollment.findMany({
+          where: { studentId: data.studentId, termId: data.termId, softDeleted: false, status: { in: ["ENROLLED", "PENDING"] } },
+        });
+        const chosenIds = new Set(data.sectionIds);
+        const keptSectionIds = new Set<string>();
+
+        // Drop current enrollments that are not part of the chosen schedule.
+        for (const enr of current) {
+          if (chosenIds.has(enr.sectionId)) {
+            keptSectionIds.add(enr.sectionId);
+            continue;
+          }
+          await tx.enrollment.update({
+            where: { id: enr.id },
+            data: { status: "DROPPED", droppedAt: new Date(), updatedById: actor.id, gradeRemarks: "Replaced by Registrar-chosen schedule" },
+          });
+          await tx.section.updateMany({ where: { id: enr.sectionId, enrolledCount: { gt: 0 } }, data: { enrolledCount: { decrement: 1 } } });
+        }
+
+        // Create enrollments for chosen sections not already kept.
+        const created: { id: string; sectionId: string; subjectCode: string; status: string }[] = [];
+        for (const section of sections) {
+          if (keptSectionIds.has(section.id)) {
+            created.push({ id: current.find((c) => c.sectionId === section.id)!.id, sectionId: section.id, subjectCode: section.subject.code, status: "ENROLLED" });
+            continue;
+          }
+          const updated = await tx.section.updateMany({
+            where: { id: section.id, enrolledCount: { lt: section.capacity } },
+            data: { enrolledCount: { increment: 1 } },
+          });
+          if (updated.count === 0) throw new EnrollmentError("CAPACITY_FULL", `Section ${section.subject.code} ${section.sectionCode} is full.`);
+          const row = await tx.enrollment.create({
+            data: {
+              studentId: data.studentId,
+              sectionId: section.id,
+              termId: data.termId,
+              status: "ENROLLED",
+              isCrossCampus: crossCampusSectionIds.has(section.id),
+              createdById: actor.id,
+            },
+            select: { id: true, sectionId: true, status: true },
+          });
+          created.push({ ...row, subjectCode: section.subject.code });
+        }
+
+        return { entityId: data.studentId, value: { enrollments: created } };
+      },
+    );
+    invalidateEnrollmentCaches();
+    await recomputeIfExists(actingUserId, data.studentId, data.termId).catch(() => undefined);
+    await notifyStudent(data.studentId, {
+      type: "enrollment.confirmed",
+      title: "Enrollment schedule finalized",
+      body: `The Registrar finalized your schedule (${result.enrollments.length} section(s)) for this term.`,
+      linkUrl: "/enroll",
+      email: true,
+    }).catch(() => undefined);
+    return { ok: true, data: serialize(result) };
   } catch (err) {
     return fail(err);
   }

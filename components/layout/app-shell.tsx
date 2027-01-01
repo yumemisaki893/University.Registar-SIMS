@@ -5,7 +5,7 @@ import { NotificationBell } from "@/components/notifications/notification-bell";
 import { GlobalSearch } from "@/components/search/global-search";
 import { CampusSwitcher } from "@/components/campus/campus-switcher";
 import { LocaleSwitcher } from "@/components/i18n/locale-switcher";
-import { getTranslations } from "next-intl/server";
+import { getTranslations, getLocale } from "next-intl/server";
 import { SidebarNav } from "@/components/layout/sidebar-nav";
 import { getActiveCampus } from "@/lib/campus/scope";
 import { prisma } from "@/lib/prisma";
@@ -158,8 +158,15 @@ const NAV: NavItem[] = [
   { label: "My Faculty Development", href: "/my-faculty-development", icon: "CircleUser", roles: ["FACULTY", "ADMIN"] },
 ];
 
+/** Must match the slug generation used to build messages/{en,fil}.json nav keys. */
+function navSlug(label: string): string {
+  return label.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+}
+
 export async function AppShell({ user, children }: { user: CurrentUser; children: React.ReactNode }) {
   const t = await getTranslations("nav").catch(() => null);
+  const tc = await getTranslations("common").catch(() => null);
+  const locale = await getLocale().catch(() => "en");
   const items = NAV.filter((item) => item.roles.includes(user.role));
   const campuses = user.role === "ADMIN"
     ? await prisma.institutionCampus.findMany({ where: { isActive: true }, orderBy: { code: "asc" }, select: { id: true, code: true, name: true } }).catch(() => [])
@@ -191,31 +198,34 @@ export async function AppShell({ user, children }: { user: CurrentUser; children
           <SidebarContent>
             <SidebarGroup>
               <SidebarGroupLabel>Registrar</SidebarGroupLabel>
-              <SidebarNav items={items.map((item) => ({
-                label: item.i18nKey && t ? t(item.i18nKey) : item.label,
-                href: item.href,
-                icon: item.icon,
-              }))} />
+              <SidebarNav items={items.map((item) => {
+                const key = item.i18nKey ?? navSlug(item.label);
+                return {
+                  label: t && t.has(key) ? t(key) : item.label,
+                  href: item.href,
+                  icon: item.icon,
+                };
+              })} />
             </SidebarGroup>
           </SidebarContent>
           <SidebarFooter>
             <p className="text-xs text-sidebar-foreground/70 group-data-[state=collapsed]:md:hidden">
-              Signed in as {user.role}
+{tc && tc.has("signedInAs") ? tc("signedInAs") : "Signed in as"} {user.role}
             </p>
           </SidebarFooter>
         </Sidebar>
         <SidebarInset>
           <div className="flex min-h-14 items-center gap-1.5 border-b px-3 py-1.5 sm:gap-2 sm:px-4">
             <SidebarTrigger />
-            <span className="hidden min-w-0 truncate text-sm font-medium sm:block">Registrar Management System</span>
+            <span className="hidden min-w-0 truncate text-sm font-medium sm:block">{tc && tc.has("systemTitle") ? tc("systemTitle") : "Registrar Management System"}</span>
             {scopeBadge && <Badge variant="outline" className="hidden md:inline-flex">{scopeBadge}</Badge>}
             {user.role === "OBSERVER" && <Badge variant="warning" className="hidden md:inline-flex">Read-only observation mode</Badge>}
             <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
               <CampusSwitcher campuses={campuses} activeCampusId={activeCampusId} />
-              <LocaleSwitcher />
+              <LocaleSwitcher initialLocale={locale} />
               <GlobalSearch />
               <NotificationBell />
-              <UserMenu user={user} />
+              <UserMenu user={user} labels={{ signOut: tc && tc.has("signOut") ? tc("signOut") : "Sign out", myProfile: tc && tc.has("myProfile") ? tc("myProfile") : "My profile" }} />
             </div>
           </div>
           <div className="flex-1 p-4 md:p-6">{children}</div>

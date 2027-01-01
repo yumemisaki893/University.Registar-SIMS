@@ -18,7 +18,7 @@ function initials(name: string | null, email: string | null) {
 }
 
 /** Client-only user menu (display only — all authorization is server-side). */
-export function UserMenu({ user }: { user: CurrentUser }) {
+export function UserMenu({ user, labels }: { user: CurrentUser; labels?: { signOut: string; myProfile: string } }) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -80,7 +80,7 @@ export function UserMenu({ user }: { user: CurrentUser }) {
             onClick={() => setOpen(false)}
             className="mt-1 flex min-h-11 items-center gap-2 rounded-md px-2 py-2 text-sm hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <UserRound aria-hidden /> My profile
+            <UserRound aria-hidden /> {labels?.myProfile ?? "My profile"}
           </Link>
           <form action={signOutAction} className="mt-1 border-t pt-1">
             <button
@@ -88,7 +88,7 @@ export function UserMenu({ user }: { user: CurrentUser }) {
               role="menuitem"
               className="flex min-h-11 w-full items-center gap-2 rounded-md px-2 py-2 text-left text-sm hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <LogOut aria-hidden /> Sign out
+              <LogOut aria-hidden /> {labels?.signOut ?? "Sign out"}
             </button>
           </form>
         </div>
